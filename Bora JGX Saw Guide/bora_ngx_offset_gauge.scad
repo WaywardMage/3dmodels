@@ -12,7 +12,7 @@ upper_lip_thickness = 1.25;    // thickness of rail material retaining A
 
 // A: rectangular bolt that slides through the measured 11.8 x 5.0 mm opening.
 // Leave 0.15 mm clearance at each side and 0.30 mm vertically for printing.
-a_width = 11.50;
+a_width = 6.00;
 a_height = 4.70;
 a_corner_radius = 0.80;
 
@@ -26,7 +26,7 @@ b_top_thickness = 3.50;
 // C: the table-level alignment tab.
 tab_length = 1.125 * inch;     // exact 28.575 mm from rail edge to its tip
 tab_thickness = 3.50;
-extrusion_width = 12;          // change this for a wider or narrower part
+extrusion_length = 35;         // railwise extrusion length; adjust as needed
 show_profile = false;          // true = inspect/export the 2D end-on profile
 
 // Derived locations, with table level at Z = 0.
@@ -70,5 +70,5 @@ if (show_profile)
     gauge_profile();
 else
     rotate([90, 0, 0])
-        linear_extrude(height = extrusion_width, center = true)
+        linear_extrude(height = extrusion_length, center = true)
             gauge_profile();
