@@ -2,7 +2,6 @@
 // All measured rail dimensions are in mm.
 
 $fn = 32;
-inch = 25.4;
 
 // Measured Bora NGX rail dimensions.
 t_track_depth = 6.75;          // rail top to T-track floor
@@ -24,7 +23,7 @@ b_wall = 3.00;
 b_top_thickness = 3.50;
 
 // C: the table-level alignment tab.
-tab_length = 1.125 * inch;     // exact 28.575 mm from rail edge to its tip
+tab_length = 1.125 * 25.4;     // exact 28.575 mm from rail edge to its tip
 tab_thickness = 3.50;
 extrusion_length = 35;         // railwise extrusion length; adjust as needed
 show_profile = false;          // true = inspect/export the 2D end-on profile
@@ -69,6 +68,5 @@ module gauge_profile() {
 if (show_profile)
     gauge_profile();
 else
-    rotate([90, 0, 0])
-        linear_extrude(height = extrusion_length, center = true)
-            gauge_profile();
+    linear_extrude(height = extrusion_length, center = true)
+        gauge_profile();
