@@ -1,32 +1,59 @@
 // Bora NGX 1-1/8 in offset gauge -- end-on profile extruded along the rail.
 // All measured rail dimensions are in mm.
 
-$fn = 32;
+//$fn = 32;
+/* [Basic Settings] */
+// Saw offset from the guide’s right edge to the end of C. Set this to the measured offset for your saw. 28.575 is the value for Ryobi P507 (1 1/8" in mm)
+saw_guage_tab = 28.575;
 
-// Measured Bora NGX rail dimensions.
-t_track_depth = 6.75;          // rail top to T-track floor
-rail_height = 15.55;           // rail top to table-side floor
-track_center_to_right_edge = 8; // horizontal: slot center to rail's right edge
-upper_lip_thickness = 1.25;    // thickness of rail material retaining A
+// A thicker tab is more durable; a thinner tab is easier to align with a pencil mark.
+saw_guage_tab_thickness = 2.00;
 
-// A: rectangular bolt that slides through the measured 11.8 x 5.0 mm opening.
-// Leave 0.15 mm clearance at each side and 0.30 mm vertically for printing.
+// Z-axis length of the gauge. This determines how much rail length each gauge occupies.
+extrusion_length = 35;
+
+//show_profile = true;          // true = inspect/export the 2D end-on profile
+
+/* [Edge Guide Settings (Advanced)] */
+// Bora NGX rail dimensions.  As long as you're using a BORA NGX edge guide, you shouldn't have to mess with these.
+
+// Depth from the rail top to the T-track floor.
+t_track_depth = 6.75;             
+
+// Height from the rail top to the table-side floor
+rail_height = 15.55;              
+
+// Horizontal distance from the T-track centerline to the right edge of the guide
+track_center_to_right_edge = 8.2; 
+
+// Thickness of the rail material that retains A in the T-track.
+upper_lip_thickness = 1.25;       // thickness of rail material retaining A
+
+// A: rectangular "bolt" that slides through the T-track opening.
+
+// Leave 0.15 mm clearance at each side and 0.30 mm vertically for printing.  Set this to be the same as slot_mouth_width if you intent to use the saw guide without disassembling the edge guide.  If you intend to leave the saw guide on all of the time, you can set this to be wider in order to lock the saw guide into the edge guide.
+
+// Width of the rounded key that slides into the T-track. Keep it no larger than the opening if the gauge must slide in from the rail end.
 a_width = 6.00;
+
+// Height of A. Includes clearance below the measured 5 mm slot height.
 a_height = 4.70;
+
+// Corner radius on A; helps it enter and slide smoothly.
 a_corner_radius = 0.80;
 
 // B: connector passing through the T-slot and over the guide.
 // Confirm the slot-mouth width before the final print; 6.0 mm is a first-fit
 // value only, intentionally separate from the measured rail dimensions above.
-slot_mouth_width = 6.00;
-b_wall = 3.00;
-b_top_thickness = 3.50;
 
-// C: the table-level alignment tab.
-tab_length = 1.125 * 25.4;     // exact 28.575 mm from rail edge to its tip
-tab_thickness = 3.50;
-extrusion_length = 35;         // railwise extrusion length; adjust as needed
-show_profile = false;          // true = inspect/export the 2D end-on profile
+// Width of B’s neck through the T-track mouth. Adjust only after a fit test.
+slot_mouth_width = 6.00;
+
+// Width of the material between the t-track opening and the side of the edge clamp
+b_wall = 3.00;
+
+// Thickness of B’s bridge across the top of the guide
+b_top_thickness = 3.50;
 
 // Derived locations, with table level at Z = 0.
 track_floor_z = rail_height - t_track_depth;  // 8.80 mm above C/table level
@@ -60,13 +87,13 @@ module gauge_profile() {
 
         // C: the flat 1-1/8 in alignment tab begins at the rail's right edge.
         translate([rail_right_x, 0])
-            square([tab_length, tab_thickness]);
+            square([saw_guage_tab, saw_guage_tab_thickness]);
     }
 }
 
 // Extrude the one profile in the rail direction.
-if (show_profile)
-    gauge_profile();
-else
+//if (show_profile)
+//    gauge_profile();
+//else
     linear_extrude(height = extrusion_length, center = true)
         gauge_profile();
