@@ -29,8 +29,8 @@ The slider only works if the tags pass directly over the phone's NFC antenna, an
 4. If you use a case, put the phone in it and measure `phone_l / phone_w / phone_t`.
 5. Pick the band anchor style with `band_anchor`:
    - `"pin"` (default): 6 mm round posts with a cone head.
-   - `"hook"`: stout 7 × 7 mm rounded blocks with a 45° tab around the top that the band hooks under. About 2.7× stiffer against the band's pull, with no thin neck to snap off.
-6. Measure your rubber bands. Lay one flat and measure it end to end, then set `band_flat` (default 72 mm). OpenSCAD echoes the ideal range for your pin spacing (`BANDS: ... ideal band_flat 71-75 mm`) and how far the bands stretch. Any band in that range works. The hooks wrap a bigger outline, so they want slightly longer bands (about 74-79 mm; a 3 in / 76 mm band is ideal) than the pins (71-75 mm).
+   - `"hook"`: integral hooks, with nothing sticking out to break. Each end of the cradle's top strip has a slot cut down into the top edge that leans toward the center as it goes down. The band's pull toward the center drives it to the bottom of the slot, under the overhanging outer lip. The slider's stem has a notch on each side. Each band wraps the plate from its slot to the stem: one strand runs across the front of the strip, the other across the back.
+6. Measure your rubber bands. Lay one flat and measure it end to end, then set `band_flat` (default 72 mm). OpenSCAD echoes the ideal range for your pin spacing (`BANDS: ... ideal band_flat 71-75 mm`) and how far the bands stretch. Any band in that range works. The ideal length is about 71-75 mm for pins and 68-73 mm for hooks. The default 72 mm suits both.
 7. Measure your tags' thickness and set `tag_t` (default 1.0 mm, typical for PVC coin tags). The pocket, the slider height and the channel all follow it. Thin sticker tags (about 0.1-0.3 mm) will rattle at the default; either set `tag_t` to match or put the sticker on a thin card.
 
 Then regenerate the parts and the 3MF:
@@ -61,7 +61,13 @@ Drop a tag into each pocket. Screw a cap in with a coin until it sits flush (US 
 
 Drop the slider straight into the channel from the front, with the caps facing forward and the stem in the slot. The phone holds it in, and the stand's tilt keeps it seated when the phone is out. Set the cradle into the stand. Then drop the phone in from the front, screen forward and camera end on the **left**, so it sits on the bottom ledge between the two end stops. Push it against the left end stop. That stop is what keeps the antenna aligned with the slider. The right end stop keeps the phone from sliding out. It's only 18 mm tall, so the USB-C port above it stays clear for a cable.
 
-**Fit the bands.** Loop one band around the left anchor and the anchor on the slider's stem, and a second band around the right anchor and the stem's anchor. Each anchor has a flared head or tab that keeps the band on. At center both bands should be just snug. Slide the tab to each end and let go: it should come back to within a few mm of center.
+**Fit the bands (pins).** Loop one band around the left pin and the peg on the slider's stem, and a second band around the right pin and the peg. The flared heads keep the bands on.
+
+**Fit the bands (hooks).** For each band:
+1. Stretch it over the thumb tab and slide it down the stem.
+2. Pull its free end out toward one end of the cradle, with one strand in front of the strip and one behind it.
+3. Drop the end down into that end's slot from the top edge.
+4. Seat the band in the stem notch on the side *away* from that slot: the left band in the right-hand notch, and the right band in the left-hand notch. At center both bands should be just snug. Slide the tab to each end and let go: it should come back to within a few mm of center.
 
 In the OFF position, the left end of the slider sticks out about 45 mm past the left end of the cradle. That's expected. A smaller `stop_pitch` shortens it.
 
@@ -88,7 +94,8 @@ In the OFF position, the left end of the slider sticks out about 45 mm past the 
 | `slide_cl` | Slider looseness (lower = more drag, less overshoot) |
 | `band_flat` | Measured band length. Must fall in the echoed ideal range. |
 | `band_anchor` | `"pin"` or `"hook"` band anchors |
-| `hook_w`, `hook_d`, `hook_lip` | Hook block size along and across the band, and the tab overhang |
+| `hook_gap`, `hook_depth`, `hook_slant` | Hook slot width (band thickness + clearance), depth from the top edge, and inward lean |
+| `mast_notch` | Depth of the band notches in the slider's stem (hook version) |
 | `band_r`, `band_zone`, `band_head` | Pin and peg waist radius (default 3 mm; the posts print upright, so thicker is much stronger), waist height, and head flare |
 | `above` | Height of the strip above the phone (label row + band row) |
 | `tilt` | Stand angle (default 68°) |
