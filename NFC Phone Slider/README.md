@@ -12,11 +12,14 @@ ON and OFF are momentary. Slide the tab to an end (the slot ends are hard stops)
 
 Files:
 - `nfc_slider_stand.scad`: the parametric source.
-- `nfc_slider_print.3mf`: every part laid out on one plate, each as its own object (round **pin** band anchors).
-- `nfc_slider_print_hooks.3mf`: the same plate with **hook** band anchors (see below).
+- `nfc_slider_print.3mf`: a Bambu Studio project with two plates and round **pin** band anchors. Every part is its own object.
+  - **Plate 1:** cradle, slider, two caps, and the desk stand.
+  - **Plate 2:** two OontZ Angle 3 speaker brackets for travel (see [Travel stand](#travel-stand-oontz-angle-3)).
+- `nfc_slider_print_hooks.3mf`: the same two plates, with **hook** band anchors.
+- `bambu_project_settings.config`: printer and filament settings that `build_3mf.py` embeds (Bambu A1, PLA). Bambu Studio needs settings to slice the plates. Replace this file with one saved from your own printer if yours differs.
 - `build_3mf.py`: rebuilds the 3MF.
 - `print_plate.stl`: the same layout as one merged mesh.
-- `cradle.stl`, `slider.stl`, `cap.stl`, `stand.stl`: the parts, one file each.
+- `cradle.stl`, `slider.stl`, `cap.stl`, `stand.stl`, `oontz.stl`: the parts, one file each.
 - `preview_*.png`: rendered previews.
 
 ## 1. Calibrate before printing (important)
@@ -71,6 +74,16 @@ Drop the slider straight into the channel from the front, with the caps facing f
 
 In the OFF position, the left end of the slider sticks out about 45 mm past the left end of the cradle. That's expected. A smaller `stop_pitch` shortens it.
 
+## Travel stand (OontZ Angle 3)
+
+On a trip, the speaker itself is the stand. The cradle leans against the speaker's **plain back face** and faces away from it, so the speaker plays into the room. The Angle 3's stereo drivers are on the other sloped face, and its bass radiator fires down out of the bottom face, so neither is covered.
+
+- **Print:** plate 2 (two brackets, about 18 min and 10 g). Print plate 1 without the desk stand for the rest.
+- **Brackets:** each one is a thin skin that lies on the back face. A hook wraps over the rounded top ridge, stopping before the driver face. A small foot on the table seats the cradle's bottom ledge, the way the desk stand does.
+- **Fit:** hook both brackets over the ridge, about a third of the way in from each end. Keep them clear of the end with the buttons, and the rubber port flap on its rim. Then set the cradle's ledge into the two feet and lean it back.
+- **Measure your speaker first.** The defaults come from retail listings, which disagree. Set `oontz_base` (width of the bottom face) and `oontz_h` (height to the ridge), and `oontz_r` (corner radius) if needed. The lean angle follows from these; OpenSCAD echoes it (about 61°, against 68° on the desk stand).
+- **Preview:** `openscad -D 'part="assembly"' -D 'stand_type="oontz"' nfc_slider_stand.scad`, or see `preview_oontz_side.png`.
+
 ## 5. Tasker notes
 
 - Android only reads NFC with the screen **on**, and normally only when unlocked. Slide the tab with the phone awake.
@@ -101,3 +114,6 @@ In the OFF position, the left end of the slider sticks out about 45 mm past the 
 | `tilt` | Stand angle (default 68°) |
 | `tag_t` | Measured tag thickness |
 | `bed_x`, `bed_y`, `bed_gap` | Build plate size and part spacing for the print layout |
+| `oontz_base`, `oontz_h`, `oontz_r` | OontZ speaker: bottom-face width, height to the ridge, corner radius |
+| `clip_t`, `clip_w`, `clip_cl` | Speaker bracket skin thickness, width, and clearance to the speaker |
+| `hook_wrap`, `foot_t` | How far the bracket hook wraps over the ridge, and the plastic under the cradle's corner |

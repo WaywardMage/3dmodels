@@ -30,8 +30,10 @@
 //  cradle back (on the print bed), +Z points toward the phone/screen.
 // =====================================================================
 
-part = "print";   // "cradle" | "slider" | "cap" | "stand" | "assembly" | "print"
-                     // "print" = every part laid out flat on one build plate
+part = "print";   // "cradle" | "slider" | "cap" | "stand" | "oontz" | "assembly"
+                     // | "print" (plate 1: cradle, slider, caps, desk stand)
+                     // | "print_oontz" (plate 2: two OontZ speaker brackets)
+stand_type = "desk"; // assembly preview: "desk" stand or "oontz" speaker brackets
 
 /* ---------------- Print layout ("print" mode) ---------------- */
 bed_x   = 256;       // build plate size (Bambu A1 / P1 / X1 = 256 x 256)
@@ -128,6 +130,23 @@ lift      = 8;       // cradle's bottom-back corner height above the desk
 corner_u  = 24;      // and its distance back from the stand's front
 base_t    = 6;
 stand_cl  = 0.4;
+
+// OontZ Angle 3 travel stand: the cradle leans against the speaker's plain
+// back face (the stereo drivers are on the other sloped face and the bass
+// radiator fires down from the bottom face; the controls are on one end).
+// Two thin brackets do the work: a skin down that face for the cradle to
+// rest on, a hook over the rounded top ridge, and a foot on the table that
+// seats the cradle's bottom ledge. Keep them clear of the controls end.
+// MEASURE your speaker: these defaults are from retail listings.
+oontz_base = 71;     // width of the bottom face, edge to edge
+oontz_h    = 66;     // height, table to the top ridge
+oontz_r    = 8;      // corner radius of the triangular profile
+oontz_l    = 135;    // length (preview only)
+clip_t     = 2.5;    // bracket skin thickness between speaker and cradle
+clip_w     = 15;     // bracket width along the speaker
+clip_cl    = 0.5;    // clearance between bracket and speaker
+hook_wrap  = 25;     // how far the hook wraps past the top of the ridge (deg)
+foot_t     = 2;      // plastic under the cradle's bottom-back corner
 
 $fn = 64;
 eps = 0.01;
@@ -352,18 +371,80 @@ module stand() {
     rotate([90, 0, 90]) translate([0, 0, -stand_w/2]) linear_extrude(stand_w) stand_profile();
 }
 
-function cradle_on_stand() =
+function cradle_mount(cu, cv, t = tilt) =   // cradle -> stand coords, bottom-back corner at (cu, cv)
     [[1, 0, 0, 0],
-     [0, cos(tilt), -sin(tilt), corner_u + cos(tilt)*wall],
-     [0, sin(tilt),  cos(tilt), lift     + sin(tilt)*wall],
+     [0, cos(t), -sin(t), cu + cos(t)*wall],
+     [0, sin(t),  cos(t), cv + sin(t)*wall],
      [0, 0, 0, 1]];
+function cradle_on_stand() = cradle_mount(corner_u, lift);
+
+/* =====================================================================
+   OONTZ BRACKET  (print lying flat on its profile; print two)
+   Profile coords as the stand: u = depth, v = height. The speaker's bottom
+   face is on v = 0 from u = 0 to oontz_base; the cradle leans on its -u
+   face, with the phone facing -u, away from the speaker.
+   ===================================================================== */
+o_g    = clip_cl + clip_t;                               // skin outer offset
+o_c1   = [oontz_r, oontz_r];                             // bottom corner (lean side)
+o_c2   = [oontz_base/2, oontz_h - oontz_r];              // top ridge
+o_tilt = atan2(o_c2[1] - o_c1[1], o_c2[0] - o_c1[0]);    // slope of the lean face
+o_n    = [-sin(o_tilt), cos(o_tilt)];                    // its outward normal
+o_d    = [cos(o_tilt), sin(o_tilt)];                     // and its direction
+o_T1   = o_c1 + (oontz_r + o_g)*o_n;                     // skin surface, low tangent
+o_B    = o_T1 + ((foot_t - o_T1[1])/sin(o_tilt))*o_d;    // cradle bottom-back corner
+function Pb(Y, Z) = o_B + (Y + wall)*o_d + Z*o_n;        // cradle point -> profile
+o_F    = Pb(-wall, cradle_h + 2);                        // foot's front end
+o_hook = o_c2 + (oontz_r + o_g)*[sin(hook_wrap), cos(hook_wrap)];
+o_umin = o_F[0];
+o_umax = o_hook[0] + 1;
+o_vmax = oontz_h + o_g;
+
+echo(str("OONTZ BRACKET: ", o_umax - o_umin, " x ", o_vmax, " x ", clip_w,
+         " mm | cradle leans at ", o_tilt, " deg (desk stand: ", tilt, ")"));
+assert(hook_wrap > 5 && hook_wrap < 90 - o_tilt + 10,
+       "hook_wrap should stay on the ridge's rounding, clear of the driver face");
+
+module oontz_shape(grow = 0) {   // speaker cross-section: overall width and height
+    hull() {                         // match what you measure across the rounded corners
+        for (c = [[oontz_r, oontz_r], [oontz_base - oontz_r, oontz_r], [oontz_base/2, oontz_h - oontz_r]])
+            translate(c) circle(r = oontz_r + grow);
+    }
+}
+
+module oontz_profile() {
+    difference() {
+        union() {
+            intersection() {     // skin down the lean face and over the ridge
+                oontz_shape(o_g);
+                polygon([[o_umin - 1, 0], [o_hook[0], 0], o_hook, [o_hook[0], o_vmax + 5],
+                          [o_umin - 1, o_vmax + 5]]);
+            }
+            // foot: seats the cradle's bottom ledge on the table
+            polygon([[o_F[0], 0], o_F, o_B, o_T1, [o_c1[0], 0]]);
+        }
+        oontz_shape(clip_cl);
+        translate(o_B) rotate(o_tilt)    // the cradle envelope
+            translate([-stand_cl, -stand_cl]) square([400, 200]);
+    }
+}
+
+module oontz_bracket() { linear_extrude(clip_w) oontz_profile(); }   // print orientation
+
+module oontz_bracket_installed() {
+    rotate([90, 0, 90]) translate([0, 0, -clip_w/2]) linear_extrude(clip_w) oontz_profile();
+}
 
 /* =====================================================================
    OUTPUT
    ===================================================================== */
 module assembly() {
-    color("dimgray") stand();
-    multmatrix(cradle_on_stand()) {
+    oontz = stand_type == "oontz";
+    if (oontz) {
+        % rotate([90, 0, 90]) translate([0, 0, -oontz_l/2]) linear_extrude(oontz_l) oontz_shape();
+        for (s = [-1, 1]) color("dimgray") translate([s*(oontz_l/2 - clip_w/2 - 20), 0, 0])
+            oontz_bracket_installed();
+    } else color("dimgray") stand();
+    multmatrix(oontz ? cradle_mount(o_B[0], o_B[1], o_tilt) : cradle_on_stand()) {
         color("steelblue") cradle();
         color("orange") translate([nfc_x + slider_pos*stop_pitch, nfc_y, floor_t]) {
             slider();
@@ -398,7 +479,7 @@ module print_layout() {
         ["cap",    ox + slider_len + g + cap_or,      oy + row1_h + g + cap_or,  0],
         ["cap",    ox + slider_len + 2*g + 3*cap_or,  oy + row1_h + g + cap_or,  0]];
     for (q = places) {
-        echo(str("PLACE ", q[0], " ", q[1], " ", q[2], " ", q[3]));
+        echo(str("PLACE ", q[0], " ", q[1], " ", q[2], " ", q[3], " 1"));
         translate([q[1], q[2], 0]) rotate(q[3])
             if      (q[0] == "cradle") cradle();
             else if (q[0] == "stand")  stand();
@@ -407,9 +488,26 @@ module print_layout() {
     }
 }
 
+// Plate 2: the two OontZ brackets, lying flat side by side, centered on the bed.
+module print_layout_oontz() {
+    w = o_umax - o_umin;                     // one bracket's footprint
+    h = o_vmax;
+    W = 2*w + bed_gap;
+    echo(str("PRINT LAYOUT (oontz) ", W, " x ", h, " mm on a ", bed_x, " x ", bed_y, " bed"));
+    assert(W <= bed_x && h <= bed_y, "OontZ brackets don't fit the bed");
+    for (i = [0, 1]) {
+        x = (bed_x - W)/2 - o_umin + i*(w + bed_gap);
+        y = (bed_y - h)/2;
+        echo(str("PLACE oontz ", x, " ", y, " 0 2"));
+        translate([x, y, 0]) oontz_bracket();
+    }
+}
+
 if      (part == "cradle") cradle();
 else if (part == "slider") slider();
 else if (part == "cap")    cap();
 else if (part == "stand")  stand();
+else if (part == "oontz")  oontz_bracket();
 else if (part == "print" || part == "plate") print_layout();
+else if (part == "print_oontz") print_layout_oontz();
 else assembly();
