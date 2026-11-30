@@ -26,7 +26,7 @@ The slider only works if the tags pass directly over the phone's NFC antenna, an
 2. Measure from the **top edge** of the phone (camera end) to the center of that spot, and enter it as `nfc_from_top`. If the spot is off the centerline, enter the offset as `nfc_side_offset` (positive = toward the power-button side).
 3. With the tag on that spot, slide it along the phone's length until it stops triggering. Lock and unlock between tries, because a tag already in the field won't re-fire. Set `stop_pitch` to that distance plus about 10 mm. The default is 40.
 4. If you use a case, put the phone in it and measure `phone_l / phone_w / phone_t`.
-5. Measure your rubber bands. Lay one flat and measure it end to end, then set `band_flat` (default 72 mm). OpenSCAD echoes the ideal range for your pin spacing (`BANDS: ... ideal band_flat 70-74 mm`) and how far the bands stretch. Any band in that range works; about 3 in (76 mm) bands are close.
+5. Measure your rubber bands. Lay one flat and measure it end to end, then set `band_flat` (default 72 mm). OpenSCAD echoes the ideal range for your pin spacing (`BANDS: ... ideal band_flat 71-75 mm`) and how far the bands stretch. Any band in that range works; about 3 in (76 mm) bands are close.
 6. Measure your tags' thickness and set `tag_t` (default 1.0 mm, typical for PVC coin tags). The pocket, the slider height and the channel all follow it. Thin sticker tags (about 0.1-0.3 mm) will rattle at the default; either set `tag_t` to match or put the sticker on a thin card.
 
 Then regenerate the parts and the 3MF:
@@ -83,7 +83,7 @@ In the OFF position, the left end of the slider sticks out about 45 mm past the 
 | `cap_h`, `coin_w` | Cap thickness (plastic between the tag and the phone) and coin slot width |
 | `slide_cl` | Slider looseness (lower = more drag, less overshoot) |
 | `band_flat` | Measured band length. Must fall in the echoed ideal range. |
-| `band_r`, `band_zone`, `band_head` | Pin and peg waist radius, waist height, and head flare |
+| `band_r`, `band_zone`, `band_head` | Pin and peg waist radius (default 3 mm; the posts print upright, so thicker is much stronger), waist height, and head flare |
 | `above` | Height of the strip above the phone (label row + band row) |
 | `tilt` | Stand angle (default 68°) |
 | `tag_t` | Measured tag thickness |
