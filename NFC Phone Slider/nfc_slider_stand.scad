@@ -142,11 +142,12 @@ oontz_base = 71;     // width of the bottom face, edge to edge
 oontz_h    = 66;     // height, table to the top ridge
 oontz_r    = 8;      // corner radius of the triangular profile
 oontz_l    = 135;    // length (preview only)
-clip_t     = 2.5;    // bracket skin thickness between speaker and cradle
-clip_w     = 15;     // bracket width along the speaker
+clip_t     = 3;      // bracket skin thickness between speaker and cradle
+clip_w     = 20;     // bracket width along the speaker
 clip_cl    = 0.5;    // clearance between bracket and speaker
 hook_wrap  = 25;     // how far the hook wraps past the top of the ridge (deg)
-foot_t     = 2;      // plastic under the cradle's bottom-back corner
+foot_t     = 5;      // plastic under the cradle's bottom-back corner: the neck where
+                     // the foot joins the skin, so keep it thick (stiffness ~ t^3)
 
 $fn = 64;
 eps = 0.01;
