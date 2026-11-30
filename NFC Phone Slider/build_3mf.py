@@ -10,6 +10,9 @@ reprint only what you need.
 
 Extra -D overrides are passed through to OpenSCAD, for example:
     python build_3mf.py -D nfc_from_top=48 -D bed_x=220 -D bed_y=220
+    python build_3mf.py -D 'band_anchor="hook"' -o nfc_slider_print_hooks.3mf
+-o sets the output file name (default nfc_slider_print.3mf). With -o, the part
+STLs are rendered to a temporary folder so the default STLs aren't replaced.
 Stdlib only. Set OPENSCAD to point at the binary if it isn't found.
 """
 import math
@@ -89,10 +92,12 @@ def transform(x, y, rot):
 def main():
     args = sys.argv[1:]
     render = "--no-render" not in args
-    defines = []
+    defines, out = [], OUT
     for i, a in enumerate(args):
         if a == "-D":
             defines += ["-D", args[i + 1]]
+        elif a == "-o":
+            out = os.path.join(HERE, args[i + 1])
     exe = find_openscad()
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -105,13 +110,19 @@ def main():
         sys.exit("No PLACE lines in the OpenSCAD output:\n" + log)
     print(next(l for l in log.splitlines() if "PRINT LAYOUT" in l))
 
+    variant = out != OUT
+    if variant and not render:
+        sys.exit("--no-render only works for the default output (it reuses the default STLs)")
     meshes = {}
+    stl_dir = tempfile.mkdtemp() if variant else HERE
     for part in PARTS:
-        stl = os.path.join(HERE, f"{part}.stl")
+        stl = os.path.join(stl_dir, f"{part}.stl")
         if render:
             print(f"rendering {part}.stl ...")
             run_scad(exe, defines, part, stl)
         meshes[part] = read_stl(stl)
+    if variant:
+        shutil.rmtree(stl_dir, ignore_errors=True)
 
     objects, items, count = [], [], {}
     for oid, (name, x, y, rot) in enumerate(places, start=1):
@@ -137,12 +148,12 @@ def main():
             '<Relationship Target="/3D/3dmodel.model" Id="rel0" '
             'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>'
             "</Relationships>")
-    with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("[Content_Types].xml", content_types)
         z.writestr("_rels/.rels", rels)
         z.writestr("3D/3dmodel.model", model)
     names = ", ".join(o.split('name="')[1].split('"')[0] for o in objects)
-    print(f"wrote {OUT} ({len(objects)} objects: {names})")
+    print(f"wrote {out} ({len(objects)} objects: {names})")
 
 
 if __name__ == "__main__":

@@ -97,14 +97,22 @@ tab_w    = 20;
 tab_h    = 10;
 tab_fwd  = 3;        // tab sticks out this far in front of the screen
 
-// Return-to-center rubber bands. Each band loops around an end pin on the
-// cradle and the peg on the slider's stem, and is just taut at center:
-// sliding one way stretches the far band, which pulls the slider back.
+// Return-to-center rubber bands. Each band loops around an end anchor on
+// the cradle and the anchor on the slider's stem, and is just taut at
+// center: sliding one way stretches the far band, which pulls it back.
+band_anchor = "pin"; // "pin"  = round posts with a cone head
+                     // "hook" = stout rounded blocks with a 45 deg tab
+                     //          around the top that the band hooks under
 band_flat = 72;      // MEASURE: your band lying flat, end to end (half its loop)
 band_r    = 3;       // pin / peg waist radius (6 mm posts: they print upright,
                      // so bending loads go across the layer lines)
 band_zone = 4;       // waist height (room for both bands on the peg)
 band_head = 1.2;     // 45 deg cone head that keeps the band on
+hook_w    = 7;       // hook block along the band (X): the bending direction
+hook_d    = 7;       // hook block across the band (Y)
+hook_rr   = 1.2;     // corner radius (round corners don't cut the band)
+hook_lip  = 1.2;     // 45 deg tab the band hooks under
+hook_rim  = 0.6;     // flat rim on top of the tab
 
 // Stand
 tilt      = 68;      // degrees from horizontal
@@ -140,9 +148,17 @@ notch_hl   = stop_pitch + mast_w/2 + slide_cl;         // mast slot half-length
 mast_x     = -nfc_x;   // mast offset on the slider, so the slot is centered on the cradle
 
 band_y     = plate_top - 6;                            // band line (cradle Y)
-band_pin_x = cradle_l/2 - 11;                           // pins at +/- this X
-band_z0    = plate_t + 0.6;                            // waist bottom (cradle Z)
-function band_loop(d) = 2*d + 2*PI*band_r;             // loop around pin + peg
+band_pin_x = cradle_l/2 - 11;                          // anchors at +/- this X
+band_z0    = plate_t + 0.6;                            // seat bottom (cradle Z)
+is_hook    = band_anchor == "hook";
+// seat outline the band wraps, its half-extents (seat / head) and perimeter
+seat_hx    = is_hook ? hook_w/2 : band_r;
+seat_hy    = is_hook ? hook_d/2 : band_r;
+head_hx    = is_hook ? hook_w/2 + hook_lip : band_r + band_head;
+head_hy    = is_hook ? hook_d/2 + hook_lip : band_r + band_head;
+seat_perim = is_hook ? 2*(hook_w + hook_d) - 8*hook_rr + 2*PI*hook_rr : 2*PI*band_r;
+// a loop around two identical convex seats d apart = 2d + one seat perimeter
+function band_loop(d) = 2*d + seat_perim;
 band_c     = 2*band_flat;                              // band's relaxed loop
 band_ctr   = band_loop(band_pin_x)/band_c - 1;               // stretch at center
 band_max   = band_loop(band_pin_x + stop_pitch)/band_c - 1;  // at full travel
@@ -151,15 +167,19 @@ echo(str("plate ", plate_t, " | cradle ", cradle_l, " x ", plate_top + wall, " x
          " | slider ", slider_len, " x ", slider_w, " x ", slider_h,
          " | antenna at X=", nfc_x, " Y=", nfc_y,
          " | cap bore OD ", bore_od, " (side wall ", (slider_w - bore_od)/2, ")"));
-echo(str("BANDS: stretch ", round(band_ctr*100), "% at center, ", round(band_max*100),
+echo(str("BANDS (", band_anchor, "): stretch ", round(band_ctr*100), "% at center, ", round(band_max*100),
          "% at full travel | ideal band_flat ", round(band_loop(band_pin_x)/2/1.10), "-",
          round(band_loop(band_pin_x)/2/1.03), " mm"));
 assert(band_ctr >= 0, "band_flat too long: band would be slack at center; use a shorter band");
 assert(band_max <= 1.0, "band_flat too short: band would stretch past 100% at full travel");
 assert((slider_w - bore_od)/2 >= 1.2, "slider too narrow for the cap thread; widen slider_w");
 assert(cap_r - thr_e > pocket_d/2, "cap thread minor diameter must clear the tag pocket");
-assert(band_y + band_r + band_head < plate_top - 1, "band pins run off the top of the plate; raise `above`");
-assert(band_y - band_r > pw + 3 + 2.5, "band line overlaps the OFF/ON labels; raise `above`");
+assert(band_anchor == "pin" || band_anchor == "hook", "band_anchor must be \"pin\" or \"hook\"");
+assert(band_y + head_hy < plate_top - 1, "band anchors run off the top of the plate; raise `above`");
+assert((cradle_l/2 - band_pin_x - head_hx) + (plate_top - band_y - head_hy) > 7.5,
+       "band anchor clips the cradle's rounded corner; lower band_pin_x");
+assert(band_y - seat_hy > pw + 3 + 2.25, "band line overlaps the OFF/ON labels; raise `above`");
+assert(head_hx <= mast_w/2 + 0.5, "slider anchor is wider than the stem; shrink hook_w/hook_lip");
 assert(nfc_y + chan_hw + 3 < pw, "channel runs past the top of the phone");
 assert(stop_h < phone_cl + phone_w/2 - 7, "right end stop would block the USB-C plug; lower stop_h");
 assert(nfc_y - chan_hw > stop_h, "end stop would block the channel; lower stop_h");
@@ -180,9 +200,9 @@ module cradle() {
             // the right one clears the USB-C port (centered on the end face).
             for (x = [-cradle_l/2, cradle_l/2 - wall])
                 translate([x, -wall, 0]) cube([wall, stop_h + wall, plate_t + pt]);
-            // rubber-band anchor pins
+            // rubber-band anchors
             for (s = [-1, 1]) translate([s*band_pin_x, band_y, plate_t - eps])
-                band_post(band_z0 - plate_t + eps);
+                band_anchor(band_z0 - plate_t + eps);
         }
         // slider channel, full length, open toward the phone
         translate([-300, nfc_y - chan_hw, floor_t]) cube([600, 2*chan_hw, plate_t]);
@@ -201,6 +221,31 @@ module labels() {   // engraved just above the phone, beside the slot, below the
     for (l = [["OFF", nfc_x + mast_x - notch_hl - 10], ["ON", nfc_x + mast_x + notch_hl + 8]])
         translate([l[1], ly, plate_t - 0.6]) linear_extrude(1)
             text(l[0], size = 4.5, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+}
+
+module band_anchor(base) { if (is_hook) band_hook(base); else band_post(base); }
+
+module rrect(w, d, r, h) {   // rounded rectangle slab, centered in XY
+    linear_extrude(h) offset(r = r) square([w - 2*r, d - 2*r], center = true);
+}
+
+// Band hook: a stout rounded block. The band wraps its seat and hooks under
+// a 45 deg tab around the top, which also pushes the band down into the
+// seat. Root skirt spreads the load. Prints upright with no supports.
+module band_hook(base) {
+    top = base + band_zone;
+    hull() {                                    // root skirt
+        rrect(hook_w + 1, hook_d + 1, hook_rr + 0.5, eps);
+        translate([0, 0, 0.5]) rrect(hook_w, hook_d, hook_rr, eps);
+    }
+    rrect(hook_w, hook_d, hook_rr, top + eps);  // pedestal + seat
+    hull() {                                    // 45 deg tab
+        translate([0, 0, top]) rrect(hook_w, hook_d, hook_rr, eps);
+        translate([0, 0, top + hook_lip])
+            rrect(hook_w + 2*hook_lip, hook_d + 2*hook_lip, hook_rr + hook_lip, eps);
+    }
+    translate([0, 0, top + hook_lip])
+        rrect(hook_w + 2*hook_lip, hook_d + 2*hook_lip, hook_rr + hook_lip, hook_rim);
 }
 
 // Band post: a flared root skirt (spreads the load where a post would snap),
@@ -249,9 +294,9 @@ module slider() {
             translate([mast_x - mast_w/2, 0, 0]) cube([mast_w, mast_top + eps, slider_h]);
             // thumb tab above the plate's top edge
             translate([mast_x - tab_w/2, mast_top, 0]) cube([tab_w, tab_h, tab_z]);
-            // rubber-band peg; its waist lines up with the cradle pins
+            // rubber-band anchor; its seat lines up with the cradle anchors
             translate([mast_x, band_y - nfc_y, slider_h - eps])
-                band_post(band_z0 - floor_t - slider_h + eps);
+                band_anchor(band_z0 - floor_t - slider_h + eps);
         }
         // tag pockets + threaded bores for the coin-screw caps
         for (s = [-1, 1]) translate([s*stop_pitch, 0, 0]) {
