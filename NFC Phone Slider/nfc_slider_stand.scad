@@ -10,7 +10,9 @@
 //                 in threaded pockets, each closed by a coin-screw cap, and
 //                 an empty zone between them. A thumb tab
 //                 rises above the top edge of the phone. ON and OFF are
-//                 momentary: slide to a hard end stop, then back to center.
+//                 momentary: slide to a hard end stop and let go; two rubber
+//                 bands (pins on the cradle, peg on the slider) pull it back
+//                 to center, so no tag is ever left on the antenna.
 //    3. stand   - desk base holding the cradle tilted back.
 //    4. cap     - coin-slot screw cap (print 2). Unscrew with a coin to
 //                 swap a tag; the cap sits flush with the slider face.
@@ -81,7 +83,7 @@ lip       = 0;       // overhang over the phone's front (screen) edge. Keep 0:
                      // tilt keeps the phone leaning back against the plate.
 lip_t     = 2.0;     // bottom fence rises this far past the screen face
 stop_h    = 18;      // height of the end stops (below the channel and the USB-C plug)
-above     = 9;       // plate continues above the phone (label strip)
+above     = 14;      // plate above the phone: label row + rubber-band row
 
 floor_t  = 3.0;      // channel floor (back skin under the slider)
 slider_h = tag_floor + tag_t + tag_cl + cap_h;   // 4.4
@@ -94,6 +96,14 @@ mast_w   = 10;       // stem joining the slider to the thumb tab
 tab_w    = 20;
 tab_h    = 10;
 tab_fwd  = 3;        // tab sticks out this far in front of the screen
+
+// Return-to-center rubber bands. Each band loops around an end pin on the
+// cradle and the peg on the slider's stem, and is just taut at center:
+// sliding one way stretches the far band, which pulls the slider back.
+band_flat = 72;      // MEASURE: your band lying flat, end to end (half its loop)
+band_r    = 2;       // pin / peg waist radius
+band_zone = 4;       // waist height (room for both bands on the peg)
+band_head = 1.2;     // 45 deg cone head that keeps the band on
 
 // Stand
 tilt      = 68;      // degrees from horizontal
@@ -128,12 +138,27 @@ chan_hw    = slider_w/2 + slide_cl;                    // channel half-width
 notch_hl   = stop_pitch + mast_w/2 + slide_cl;         // mast slot half-length
 mast_x     = -nfc_x;   // mast offset on the slider, so the slot is centered on the cradle
 
+band_y     = plate_top - 6;                            // band line (cradle Y)
+band_pin_x = cradle_l/2 - 9;                           // pins at +/- this X
+band_z0    = plate_t + 0.6;                            // waist bottom (cradle Z)
+function band_loop(d) = 2*d + 2*PI*band_r;             // loop around pin + peg
+band_c     = 2*band_flat;                              // band's relaxed loop
+band_ctr   = band_loop(band_pin_x)/band_c - 1;               // stretch at center
+band_max   = band_loop(band_pin_x + stop_pitch)/band_c - 1;  // at full travel
+
 echo(str("plate ", plate_t, " | cradle ", cradle_l, " x ", plate_top + wall, " x ", cradle_h,
          " | slider ", slider_len, " x ", slider_w, " x ", slider_h,
          " | antenna at X=", nfc_x, " Y=", nfc_y,
          " | cap bore OD ", bore_od, " (side wall ", (slider_w - bore_od)/2, ")"));
+echo(str("BANDS: stretch ", round(band_ctr*100), "% at center, ", round(band_max*100),
+         "% at full travel | ideal band_flat ", round(band_loop(band_pin_x)/2/1.10), "-",
+         round(band_loop(band_pin_x)/2/1.03), " mm"));
+assert(band_ctr >= 0, "band_flat too long: band would be slack at center; use a shorter band");
+assert(band_max <= 1.0, "band_flat too short: band would stretch past 100% at full travel");
 assert((slider_w - bore_od)/2 >= 1.2, "slider too narrow for the cap thread; widen slider_w");
 assert(cap_r - thr_e > pocket_d/2, "cap thread minor diameter must clear the tag pocket");
+assert(band_y + band_r + band_head < plate_top - 1, "band pins run off the top of the plate; raise `above`");
+assert(band_y - band_r > pw + 3 + 2.5, "band line overlaps the OFF/ON labels; raise `above`");
 assert(nfc_y + chan_hw + 3 < pw, "channel runs past the top of the phone");
 assert(stop_h < phone_cl + phone_w/2 - 7, "right end stop would block the USB-C plug; lower stop_h");
 assert(nfc_y - chan_hw > stop_h, "end stop would block the channel; lower stop_h");
@@ -154,6 +179,9 @@ module cradle() {
             // the right one clears the USB-C port (centered on the end face).
             for (x = [-cradle_l/2, cradle_l/2 - wall])
                 translate([x, -wall, 0]) cube([wall, stop_h + wall, plate_t + pt]);
+            // rubber-band anchor pins
+            for (s = [-1, 1]) translate([s*band_pin_x, band_y, plate_t - eps])
+                band_post(band_z0 - plate_t + eps);
         }
         // slider channel, full length, open toward the phone
         translate([-300, nfc_y - chan_hw, floor_t]) cube([600, 2*chan_hw, plate_t]);
@@ -167,11 +195,20 @@ module cradle() {
     }
 }
 
-module labels() {   // engraved in the strip above the phone, beside the slot
-    ly = (pw + plate_top)/2;
+module labels() {   // engraved just above the phone, beside the slot, below the band line
+    ly = pw + 3;
     for (l = [["OFF", nfc_x + mast_x - notch_hl - 10], ["ON", nfc_x + mast_x + notch_hl + 8]])
         translate([l[1], ly, plate_t - 0.6]) linear_extrude(1)
-            text(l[0], size = 5, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+            text(l[0], size = 4.5, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+}
+
+// Band post: flange of height `base` (keeps the band off the surface), a
+// waist for the band, and a 45 deg cone head. Prints upright, no supports.
+module band_post(base) {
+    rh = band_r + band_head;
+    cylinder(r = rh, h = base);
+    cylinder(r = band_r, h = base + band_zone + eps);
+    translate([0, 0, base + band_zone]) cylinder(r1 = band_r, r2 = rh, h = band_head);
 }
 
 /* =====================================================================
@@ -207,6 +244,9 @@ module slider() {
             translate([mast_x - mast_w/2, 0, 0]) cube([mast_w, mast_top + eps, slider_h]);
             // thumb tab above the plate's top edge
             translate([mast_x - tab_w/2, mast_top, 0]) cube([tab_w, tab_h, tab_z]);
+            // rubber-band peg; its waist lines up with the cradle pins
+            translate([mast_x, band_y - nfc_y, slider_h - eps])
+                band_post(band_z0 - floor_t - slider_h + eps);
         }
         // tag pockets + threaded bores for the coin-screw caps
         for (s = [-1, 1]) translate([s*stop_pitch, 0, 0]) {
