@@ -92,7 +92,9 @@ slide_cl = 0.3;
 slide_zc = 0.25;
 recess   = 0.4;      // slider face sits this far below the plate face
 end_len  = 6;        // slider length past each tag pocket
-mast_w   = 10;       // stem joining the slider to the thumb tab
+mast_w   = 10;       // stem joining the slider to the thumb tab (hook version
+                     // adds the notch depth on each side, so the notches
+                     // still leave this much plastic)
 tab_w    = 20;
 tab_h    = 10;
 tab_fwd  = 3;        // tab sticks out this far in front of the screen
@@ -148,7 +150,8 @@ cradle_l   = pl + 2*wall;
 plate_top  = pw + above;
 cradle_h   = plate_t + pt + lip_t;
 chan_hw    = slider_w/2 + slide_cl;                    // channel half-width
-notch_hl   = stop_pitch + mast_w/2 + slide_cl;         // mast slot half-length
+stem_w     = band_anchor == "hook" ? mast_w + 2*mast_notch : mast_w;
+notch_hl   = stop_pitch + stem_w/2 + slide_cl;         // mast slot half-length
 mast_x     = -nfc_x;   // mast offset on the slider, so the slot is centered on the cradle
 
 is_hook    = band_anchor == "hook";
@@ -167,7 +170,7 @@ head_hy    = band_r + band_head;
 //   pin:  loop around two round posts            = 2d + post circumference
 //   hook: loop around the plate (slot -> stem)   = 2d' + plate + stem thickness,
 //         where d' runs to the bottom of the stem's notch
-function band_loop(d) = is_hook ? 2*(d - (mast_w/2 - mast_notch)) + plate_t + slider_h
+function band_loop(d) = is_hook ? 2*(d - (stem_w/2 - mast_notch)) + plate_t + slider_h
                                 : 2*d + 2*PI*band_r;
 band_c     = 2*band_flat;                              // band's relaxed loop
 band_ctr   = band_loop(band_pin_x)/band_c - 1;               // stretch at center
@@ -189,7 +192,7 @@ assert(is_hook || band_y + head_hy < plate_top - 1, "band pins run off the top o
 assert(is_hook || (cradle_l/2 - band_pin_x - head_hx) + (plate_top - band_y - head_hy) > 7.5,
        "band pin clips the cradle's rounded corner; lower band_pin_x");
 assert(!is_hook || band_pin_x - hook_gap > notch_hl + 5, "hook slot too close to the slider slot");
-assert(!is_hook || mast_notch <= mast_w/4, "stem notches too deep for the stem width");
+assert(!is_hook || stem_w - 2*mast_notch >= 6, "stem notches leave too little plastic; widen mast_w");
 assert(band_y - (is_hook ? hook_gap/2 : band_r) > pw + 3 + 2.25,
        "band line overlaps the OFF/ON labels; raise `above`");
 assert(nfc_y + chan_hw + 3 < pw, "channel runs past the top of the phone");
@@ -296,7 +299,7 @@ module slider() {
     difference() {
         union() {
             translate([-slider_len/2, -slider_w/2, 0]) cube([slider_len, slider_w, slider_h]);
-            translate([mast_x - mast_w/2, 0, 0]) cube([mast_w, mast_top + eps, slider_h]);
+            translate([mast_x - stem_w/2, 0, 0]) cube([stem_w, mast_top + eps, slider_h]);
             // thumb tab above the plate's top edge
             translate([mast_x - tab_w/2, mast_top, 0]) cube([tab_w, tab_h, tab_z]);
             // rubber-band peg; its waist lines up with the cradle pins
@@ -307,8 +310,8 @@ module slider() {
         // around the stem and sits in the notch on the side away from its slot.
         if (is_hook) for (s = [-1, 1])
             translate([mast_x, band_y - nfc_y, -1]) linear_extrude(slider_h + 2) hull() {
-                translate([s*(mast_w/2 - mast_notch + hook_gap/2), 0]) circle(d = hook_gap, $fn = 32);
-                translate([s*(mast_w/2 + hook_gap), 0]) circle(d = hook_gap, $fn = 32);
+                translate([s*(stem_w/2 - mast_notch + hook_gap/2), 0]) circle(d = hook_gap, $fn = 32);
+                translate([s*(stem_w/2 + hook_gap), 0]) circle(d = hook_gap, $fn = 32);
             }
         // tag pockets + threaded bores for the coin-screw caps
         for (s = [-1, 1]) translate([s*stop_pitch, 0, 0]) {
