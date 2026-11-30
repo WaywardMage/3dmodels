@@ -25,6 +25,12 @@ The model is oriented with `extrusion_length` on the Z axis, ready to slice with
 
 PETG is a good default for shop durability; PLA also works for a light-duty gauge kept away from heat. Use adequate walls for the narrow B connector. No supports should be required for the default geometry.
 
+## Optional filament-pin pivot hinge
+
+The default configuration creates a compact pivot at the top of B. It separates C and B’s right-hand leg into a movable flap so you can swing the tab out of the saw’s travel path after the guide is clamped.
+
+Print the model as supplied, then assemble the pivot with a 1.75 mm filament offcut about 4 mm longer than `extrusion_length`. The two fixed B ears sit at the Z ends; C’s movable ear fits between them. Insert the filament, trim it close to the outer faces, then carefully heat-mushroom both ends to retain the axle. Disable `use_filament_pivot_hinge` to print the original rigid, one-piece gauge instead.
+
 ## Customizer parameters
 
 All dimensions are millimeters.
@@ -36,6 +42,17 @@ All dimensions are millimeters.
 | `saw_gauge_tab` | 28.575 | Saw offset from the guide’s right edge to the end of C. Set this to the measured offset for your saw. |
 | `saw_gauge_tab_thickness` | 2.00 | Thickness of C. A thicker tab is more durable; a thinner tab is easier to align with a pencil mark. |
 | `extrusion_length` | 35 | Z-axis length of the gauge. This determines how much rail length each gauge occupies. |
+
+### Filament-pin pivot hinge
+
+| Variable | Default | Description |
+| --- | ---: | --- |
+| `use_filament_pivot_hinge` | `true` | Creates the pivoted C flap. Set to `false` for a rigid one-piece gauge. |
+| `filament_diameter` | 1.75 | Diameter of the filament used as the axle. |
+| `filament_hole_clearance` | 0.45 | Radial clearance added around the filament axle (2.65 mm bore for 1.75 mm filament). |
+| `pivot_outer_radius` | 3.50 | Outside radius of the printed pivot ears. |
+| `pivot_axial_clearance` | 0.80 | Gap between the fixed and moving ears along Z; provides additional anti-fusion clearance. |
+| `pivot_fixed_ear_length` | 5.00 | Z length of each fixed B ear at the two ends of the pivot. |
 
 ### BORA NGX rail settings — advanced
 

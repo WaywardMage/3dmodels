@@ -1,0 +1,10 @@
+{
+  "autodeskProduct": "Fusion360",
+  "type": "script",
+  "author": "Michael / Codex",
+  "description": {
+    "": "Creates parameterized Bora NGX offset-gauge reference, rigid, and hinged sketches."
+  },
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

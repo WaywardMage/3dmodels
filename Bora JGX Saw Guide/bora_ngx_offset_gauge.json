@@ -1,0 +1,53 @@
+{
+    "fileFormatVersion": "1",
+    "parameterSets": {
+        "New set 1": {
+            "a_corner_radius": "0.80000000000000004",
+            "a_height": "4.7000000000000002",
+            "a_width": "6",
+            "b_top_thickness": "3.5",
+            "b_wall": "3",
+            "extrusion_length": "35",
+            "filament_diameter": "1.75",
+            "filament_hole_clearance": "0.45000000000000001",
+            "pivot_axial_clearance": "0.80000000000000004",
+            "pivot_fixed_ear_length": "5",
+            "pivot_outer_radius": "3.5",
+            "rail_height": "15.550000000000001",
+            "saw_guage_tab": "28.574999999999999",
+            "saw_guage_tab_thickness": "2",
+            "show_profile": "false",
+            "slot_mouth_width": "6",
+            "t_track_depth": "6.75",
+            "track_center_to_right_edge": "8.1999999999999993",
+            "upper_lip_thickness": "1.25",
+            "use_filament_pivot_hinge": "true"
+        },
+        "New set 2": {
+            "a_corner_radius": "0.80000000000000004",
+            "a_height": "4.7000000000000002",
+            "a_width": "6",
+            "b_top_thickness": "3.5",
+            "b_wall": "3",
+            "extrusion_length": "35",
+            "filament_diameter": "1.75",
+            "filament_hole_clearance": "0.45000000000000001",
+            "hinge_preview_angle": "0",
+            "pivot_axial_clearance": "0.80000000000000004",
+            "pivot_fixed_ear_length": "5",
+            "pivot_min_moving_ear_length": "6",
+            "pivot_motion_clearance": "1",
+            "pivot_neck_clearance": "0.5",
+            "pivot_outer_radius": "3.5",
+            "rail_height": "15.550000000000001",
+            "saw_guage_tab": "28.574999999999999",
+            "saw_guage_tab_thickness": "2",
+            "show_profile": "false",
+            "slot_mouth_width": "6",
+            "t_track_depth": "6.75",
+            "track_center_to_right_edge": "8.1999999999999993",
+            "upper_lip_thickness": "1.25",
+            "use_filament_pivot_hinge": "true"
+        }
+    }
+}

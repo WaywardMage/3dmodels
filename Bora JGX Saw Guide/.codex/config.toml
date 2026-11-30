@@ -1,0 +1,7 @@
+# Project-local Codex defaults for the Bora NGX Offset Gauge.
+#
+# This allows normal in-repository reads, edits, and validation commands. It
+# does not grant blanket permission for destructive or external operations.
+
+sandbox_mode = "workspace-write"
+approval_policy = "on-request"
