@@ -108,6 +108,8 @@ slide_zc = 0;
 rail_w   = 5;        // rail width (up the plate)
 rail_h   = 3.5;      // rail height from the cradle back
 rail_gap = 0.5;      // clearance between the rail top and the stem bridge
+print_back = 6;      // the slider prints this far short of ON, so the stem isn't
+                     // printed against the slot's end wall (that face fused at 0.4)
 recess   = 0.4;      // slider face sits this far below the plate face
 end_len  = 6;        // slider length past each tag pocket
 mast_w   = 10;       // stem joining the slider to the thumb tab (hook version
@@ -263,13 +265,17 @@ assert(slider_h - rail_h - rail_gap >= 2.5, "stem bridge over the rail is too th
 assert(nfc_y + chan_hw + 3 < pw, "channel runs past the top of the phone");
 assert(stop_h < phone_cl + phone_w/2 - 7, "right end stop would block the USB-C plug; lower stop_h");
 assert(nfc_y - chan_hw > stop_h, "end stop would block the channel; lower stop_h");
+assert(print_back > 2 && print_back < stop_pitch, "print_back should leave a clear gap at the ON stop");
+assert(nfc_x + stop_pitch - print_back - slider_len/2 > -cradle_l/2 + wall + 3,
+       "print_back too big: the slider would print under the left end wall");
 
 /* =====================================================================
    CRADLE  (print back-face down with the slider inside; no supports)
    ===================================================================== */
-module cradle() {     // the printed part: cradle with its slider, printed at ON
-    cradle_body();        // so the left end wall prints over an empty channel
-    translate([nfc_x + stop_pitch, nfc_y, 0]) slider();
+module cradle() {     // the printed part: cradle with its slider, printed near ON
+    cradle_body();        // so the left end wall prints over an empty channel, and
+                          // print_back short of the stop so the stem has room all round
+    translate([nfc_x + stop_pitch - print_back, nfc_y, 0]) slider();
 }
 
 // The channel's cross-section (cradle Y, Z): the slider's hexagonal section
@@ -576,7 +582,7 @@ module print_layout() {
     cap_or   = cap_r + thr_e;                         // cap outer radius
     stand_y0 = P(-wall, cradle_h + 2)[0];             // stand's front edge
     stand_dx = stand_d - stand_y0;                    // stand footprint once turned
-    cr_left  = cradle_l/2;                             // slider prints at ON, inside the cradle
+    cr_left  = cradle_l/2;                             // slider prints inside the cradle
     cr_h     = plate_top + tab_h + wall;               // tab rises above the top edge
     row1_h   = max(cr_h, stand_w);
     W = max(cr_left + cradle_l/2 + g + stand_dx, 4*cap_or + g);
