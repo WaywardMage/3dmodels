@@ -86,7 +86,8 @@ lip       = 0;       // overhang over the phone's front (screen) edge. Keep 0:
                      // tilt keeps the phone leaning back against the plate.
 lip_t     = 2.0;     // bottom fence rises this far past the screen face
 stop_h    = 18;      // height of the end stops (below the channel and the USB-C plug)
-above     = 15;      // plate above the phone: label row + rubber-band row
+above_extra = 0;     // extra plate above the phone (the strip is sized to the
+                     // minimum that fits the keeper and the band row)
 
 floor_t  = 3.0;      // channel floor (back skin under the slider)
 slider_h = tag_floor + tag_t + tag_cl + cap_h;   // 4.4
@@ -127,6 +128,7 @@ mast_notch = 1.5;    // depth of the notches in the sides of the slider's stem
 // on each side. It sits in front of the slider's stem, so pushing the thumb
 // tab can't lever the slider forward out of its channel. Carries the labels.
 keep_t    = 3;       // thickness (in front of the plate face)
+keep_h    = 4;       // height (phone edge to band line)
 keep_peg  = 3;       // peg diameter
 keep_cl   = 0.15;    // peg hole clearance (press fit; raise if too tight)
 
@@ -186,15 +188,20 @@ cap_r      = pocket_d/2 + thr_e + 0.2;                 // male thread mean radiu
 bore_od    = 2*(cap_r + thr_e + thr_cl);
 plate_t    = floor_t + slide_zc + slider_h + recess;
 cradle_l   = pl + 2*wall;
-plate_top  = pw + above + (band_anchor == "hook" ? 0 : 2);   // pins: room for the keeper
+is_hook    = band_anchor == "hook";
+head_hx    = band_r + band_head;                       // pin head half-width
+head_hy    = band_r + band_head;
+band_drop  = is_hook ? hook_depth : head_hy + 1.2;      // band line below the top edge
+keep_gap   = is_hook ? hook_gap/2 + 0.8 : head_hy + 0.5; // keeper top to band line
+// strip above the phone: clearance + keeper + band clearance + band row
+plate_top  = pw + 0.5 + keep_h + keep_gap + band_drop + above_extra;
 cradle_h   = plate_t + pt + lip_t;
 chan_hw    = slider_w/2 + slide_cl;                    // channel half-width
 stem_w     = band_anchor == "hook" ? mast_w + 2*mast_notch : mast_w;
 notch_hl   = stop_pitch + stem_w/2 + slide_cl;         // mast slot half-length
 mast_x     = -nfc_x;   // mast offset on the slider, so the slot is centered on the cradle
 
-is_hook    = band_anchor == "hook";
-band_y     = is_hook ? plate_top - hook_depth : plate_top - 6;   // band line (cradle Y)
+band_y     = plate_top - band_drop;                    // band line (cradle Y)
 corner_cut = is_hook ? 3 : 10;                         // top-corner rounding (cube size)
 corner_leg = corner_cut/sqrt(2);                       // how far it eats into each edge
 // hook: the slot meets the top edge as far out as the corner allows, then
@@ -203,8 +210,6 @@ hook_top_x = cradle_l/2 - corner_leg - 1 - (hook_gap + 2)/2;
 band_pin_x = is_hook ? hook_top_x - hook_depth*tan(hook_slant)
                      : cradle_l/2 - 11;                // anchors at +/- this X
 band_z0    = plate_t + 0.6;                            // pin seat bottom (cradle Z)
-head_hx    = band_r + band_head;                       // pin head half-width
-head_hy    = band_r + band_head;
 // Band loop length with the slider anchor d mm from a cradle anchor.
 //   pin:  loop around two round posts            = 2d + post circumference
 //   hook: loop around the plate (slot -> stem)   = 2d' + plate + stem thickness,
@@ -212,7 +217,7 @@ head_hy    = band_r + band_head;
 function band_loop(d) = is_hook ? 2*(d - (stem_w/2 - mast_notch)) + plate_t + slider_h
                                 : 2*d + 2*PI*band_r;
 keep_y0    = pw + 0.5;                                 // keeper: just above the phone
-keep_y1    = band_y - (is_hook ? hook_gap/2 + 0.8 : head_hy + 0.5);   // up to the bands
+keep_y1    = keep_y0 + keep_h;
 keep_ym    = (keep_y0 + keep_y1)/2;
 keep_x     = notch_hl + 12;                            // half-length
 keep_px    = notch_hl + 6;                             // peg / label X
@@ -232,12 +237,12 @@ assert(band_max <= 1.0, "band_flat too short: band would stretch past 100% at fu
 assert((slider_w - bore_od)/2 >= 1.2, "slider too narrow for the cap thread; widen slider_w");
 assert(cap_r - thr_e > pocket_d/2, "cap thread minor diameter must clear the tag pocket");
 assert(band_anchor == "pin" || band_anchor == "hook", "band_anchor must be \"pin\" or \"hook\"");
-assert(is_hook || band_y + head_hy < plate_top - 1, "band pins run off the top of the plate; raise `above`");
+assert(is_hook || band_y + head_hy < plate_top - 1, "band pins run off the top of the plate; raise `above_extra`");
 assert(is_hook || (cradle_l/2 - band_pin_x - head_hx) + (plate_top - band_y - head_hy) > 7.5,
        "band pin clips the cradle's rounded corner; lower band_pin_x");
 assert(!is_hook || band_pin_x - hook_gap > notch_hl + 5, "hook slot too close to the slider slot");
 assert(!is_hook || stem_w - 2*mast_notch >= 6, "stem notches leave too little plastic; widen mast_w");
-assert(keep_y1 - keep_y0 >= 5, "no room for the keeper between the phone and the bands; raise `above`");
+assert(keep_h >= 3.5, "keeper too short to hold the stem; raise keep_h");
 assert(nfc_y + chan_hw + 3 < pw, "channel runs past the top of the phone");
 assert(stop_h < phone_cl + phone_w/2 - 7, "right end stop would block the USB-C plug; lower stop_h");
 assert(nfc_y - chan_hw > stop_h, "end stop would block the channel; lower stop_h");
@@ -289,7 +294,7 @@ module keeper_installed() {
         }
         for (l = [["OFF", -keep_px], ["ON", keep_px]])
             translate([l[1], keep_ym, plate_t + keep_t - 0.6]) linear_extrude(1)
-                text(l[0], size = 4, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+                text(l[0], size = 3, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
     }
 }
 

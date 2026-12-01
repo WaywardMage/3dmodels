@@ -114,7 +114,8 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 | `hook_gap`, `hook_depth`, `hook_slant` | Hook slot width (band thickness + clearance), depth from the top edge, and inward lean |
 | `mast_notch` | Depth of the band notches in the slider's stem (hook version) |
 | `band_r`, `band_zone`, `band_head` | Pin and peg waist radius (default 3 mm; the posts print upright, so thicker is much stronger), waist height, and head flare |
-| `above` | Height of the strip above the phone (label row + band row) |
+| `above_extra` | Extra height for the strip above the phone (default 0: it is sized to fit the keeper and the band row) |
+| `keep_t`, `keep_h` | Keeper thickness and height |
 | `tilt` | Stand angle (default 68°) |
 | `tag_t` | Measured tag thickness |
 | `bed_x`, `bed_y`, `bed_gap` | Build plate size and part spacing for the print layout |
@@ -123,4 +124,4 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 | `hook_lip`, `foot_t` | How far (mm) the bracket hook reaches down the driver face past the ridge, and the plastic under the cradle's corner |
 | `oontz_lift`, `pad_w`, `strap_t` | How high the speaker sits on the bracket pads, pad length, and the ground strap between the pads |
 | `bar_w`, `bar_h`, `bar_mid`, `bar_cl` | Crossbar tenon section, middle width (the shoulders), and tenon clearance |
-| `keep_t`, `keep_peg`, `keep_cl` | Keeper thickness, peg diameter, and peg hole clearance |
+| `keep_peg`, `keep_cl` | Keeper peg diameter and peg hole clearance |
