@@ -6,7 +6,11 @@
 //                 back on a plate, and butts against a left end stop so
 //                 the antenna is always in the same place. A channel in
 //                 the plate runs left-right directly behind the antenna.
-//    2. slider  - bar in that channel with two 25 mm NFC tags (ON / OFF)
+//    2. slider  - PRINTED IN PLACE inside the cradle (one part). Its edges are
+//                 a shallow hexagon running in matching grooves, so it can't
+//                 come out of the front or back or twist. Every gap is
+//                 vertical or at 45 deg, so nothing prints in mid-air.
+//                 Bar with two 25 mm NFC tags (ON / OFF)
 //                 in threaded pockets, each closed by a coin-screw cap, and
 //                 an empty zone between them. A thumb tab
 //                 rises above the top edge of the phone. ON and OFF are
@@ -30,9 +34,9 @@
 //  cradle back (on the print bed), +Z points toward the phone/screen.
 // =====================================================================
 
-part = "print";   // "cradle" | "slider" | "cap" | "keeper" | "stand" | "oontz" | "oontz_bar"
-                     // | "assembly"
-                     // | "print" (plate 1: cradle, slider, caps, keeper, desk stand)
+part = "print";   // "cradle" (with its slider) | "slider" | "cap" | "stand" | "oontz"
+                     // | "oontz_bar" | "assembly"
+                     // | "print" (plate 1: cradle with slider, caps, desk stand)
                      // | "print_oontz" (plate 2: two OontZ speaker brackets + two crossbars)
 stand_type = "desk"; // assembly preview: "desk" stand or "oontz" speaker brackets
 
@@ -41,6 +45,7 @@ bed_x   = 256;       // build plate size (Bambu A1 / P1 / X1 = 256 x 256)
 bed_y   = 256;
 bed_gap = 8;         // spacing between parts
 slider_pos = 0;      // assembly preview: -1 = OFF, 0 = neutral, 1 = ON
+section_x  = 0;      // part="section": where to slice the cradle (X, mm from its center)
 
 /* ---------------- Phone ---------------- */
 // Bare Pixel 6a: 152.2 x 71.8 x 8.9 mm. With a case, MEASURE the phone in
@@ -63,7 +68,8 @@ nfc_side_offset = 0;
 tag_d    = 25;
 tag_t    = 1.0;      // measure your tags
 tag_cl   = 0.2;
-tag_floor= 2.2;      // slider plastic behind the tag (bed side)
+tag_floor= 4.45;     // slider plastic behind the tag (the slider is the full
+                     // plate depth: it prints on the bed inside the cradle)
 
 // Coin-screw cap. The thread is a twisted off-center circle: a rounded,
 // single-start thread that prints cleanly at 0.2 mm layers.
@@ -87,19 +93,21 @@ lip       = 0;       // overhang over the phone's front (screen) edge. Keep 0:
 lip_t     = 2.0;     // bottom fence rises this far past the screen face
 stop_h    = 18;      // height of the end stops (below the channel and the USB-C plug)
 above_extra = 0;     // extra plate above the phone (the strip is sized to the
-                     // minimum that fits the keeper and the band row)
+                     // minimum that fits the label row and the band row)
 
-floor_t  = 2.0;      // channel floor (back skin under the slider)
-slider_h = tag_floor + tag_t + tag_cl + cap_h;   // 4.4
-slider_w = 32;
-slide_cl = 0.3;
-slide_zc = 0.25;
+floor_t  = 0;        // no channel floor: the slider prints on the bed in its channel
+slider_h = tag_floor + tag_t + tag_cl + cap_h;
+slider_w = 35;       // slider width at its widest (the middle of its hexagonal edges)
+hex_c    = 2;        // 45 deg chamfer on each slider edge, front and back: the
+                     // grooves overlap it, which holds the slider in
+slide_cl = 0.4;      // print-in-place clearance all round (raise to 0.5 if it fuses)
+slide_zc = 0;
 // Rail: the channel's upper wall continues behind the stem across the slot,
 // so the slider is boxed in on both edges along its whole length and the
 // bands can't twist it. The stem bridges over the rail.
 rail_w   = 5;        // rail width (up the plate)
-rail_h   = 2;        // how far the rail rises above the channel floor
-rail_gap = 0.4;      // clearance between the rail top and the stem bridge
+rail_h   = 3.5;      // rail height from the cradle back
+rail_gap = 0.5;      // clearance between the rail top and the stem bridge
 recess   = 0.4;      // slider face sits this far below the plate face
 end_len  = 6;        // slider length past each tag pocket
 mast_w   = 10;       // stem joining the slider to the thumb tab (hook version
@@ -130,13 +138,7 @@ hook_slant = 20;     // slot leans INBOARD as it goes down (deg): a barb. The
                      // the slot, and the slot opens upward so gravity helps.
 mast_notch = 1.5;    // depth of the notches in the sides of the slider's stem
 
-// Keeper: a bar across the slot just above the phone, pegged into the cradle
-// on each side. It sits in front of the slider's stem, so pushing the thumb
-// tab can't lever the slider forward out of its channel. Carries the labels.
-keep_t    = 3;       // thickness (in front of the plate face)
-keep_h    = 4;       // height (phone edge to band line)
-keep_peg  = 3;       // peg diameter
-keep_cl   = 0.15;    // peg hole clearance (press fit; raise if too tight)
+label_h   = 4;       // OFF / ON label row between the phone and the band line
 
 // Stand
 tilt      = 68;      // degrees from horizontal
@@ -146,6 +148,7 @@ lift      = 8;       // cradle's bottom-back corner height above the desk
 corner_u  = 24;      // and its distance back from the stand's front
 base_t    = 6;
 stand_cl  = 0.4;
+relief    = 0.8;     // groove in the stands behind the slider, so it slides free
 
 // OontZ Angle 3 travel stand: the cradle leans against the speaker's plain
 // back face (the stereo drivers are on the other sloped face and the bass
@@ -198,13 +201,16 @@ is_hook    = band_anchor == "hook";
 head_hx    = band_r + band_head;                       // pin head half-width
 head_hy    = band_r + band_head;
 band_drop  = is_hook ? hook_depth : head_hy + 1.2;      // band line below the top edge
-keep_gap   = is_hook ? hook_gap/2 + 0.8 : head_hy + 0.5; // keeper top to band line
-// strip above the phone: clearance + keeper + band clearance + band row
-plate_top  = pw + 0.5 + keep_h + keep_gap + band_drop + above_extra;
+lab_gap   = is_hook ? hook_gap/2 + 0.8 : head_hy + 0.5; // label row to band line
+// strip above the phone: clearance + label row + band clearance + band row
+plate_top  = pw + 0.5 + label_h + lab_gap + band_drop + above_extra;
 cradle_h   = plate_t + pt + lip_t;
 chan_hw    = slider_w/2 + slide_cl;                    // channel half-width
 stem_w     = band_anchor == "hook" ? mast_w + 2*mast_notch : mast_w;
 notch_hl   = stop_pitch + stem_w/2 + slide_cl;         // mast slot half-length
+ch_a       = slider_w/2 - hex_c + slide_cl*sqrt(2);  // channel opening half-width, front and back
+ch_z1      = chan_hw - ch_a;                          // depth of the channel's 45 deg faces
+chan_end   = nfc_x + stop_pitch + slider_len/2 + 1;   // channel's closed right end (open left)
 ry0        = nfc_y + chan_hw;                          // rail, cradle Y (bottom edge)
 ry1        = ry0 + rail_w;                             //       and top edge
 mast_x     = -nfc_x;   // mast offset on the slider, so the slot is centered on the cradle
@@ -224,11 +230,10 @@ band_z0    = plate_t + 0.6;                            // pin seat bottom (cradl
 //         where d' runs to the bottom of the stem's notch
 function band_loop(d) = is_hook ? 2*(d - (stem_w/2 - mast_notch)) + plate_t + slider_h
                                 : 2*d + 2*PI*band_r;
-keep_y0    = pw + 0.5;                                 // keeper: just above the phone
-keep_y1    = keep_y0 + keep_h;
-keep_ym    = (keep_y0 + keep_y1)/2;
-keep_x     = notch_hl + 12;                            // half-length
-keep_px    = notch_hl + 6;                             // peg / label X
+lab_y0    = pw + 0.5;                                 // label row: just above the phone
+lab_y1    = lab_y0 + label_h;
+lab_ym    = (lab_y0 + lab_y1)/2;
+lab_px    = notch_hl + 8;                             // label X
 band_c     = 2*band_flat;                             // band's relaxed loop
 band_ctr   = band_loop(band_pin_x)/band_c - 1;               // stretch at center
 band_max   = band_loop(band_pin_x + stop_pitch)/band_c - 1;  // at full travel
@@ -250,16 +255,34 @@ assert(is_hook || (cradle_l/2 - band_pin_x - head_hx) + (plate_top - band_y - he
        "band pin clips the cradle's rounded corner; lower band_pin_x");
 assert(!is_hook || band_pin_x - hook_gap > notch_hl + 5, "hook slot too close to the slider slot");
 assert(!is_hook || stem_w - 2*mast_notch >= 6, "stem notches leave too little plastic; widen mast_w");
+assert(chan_end < cradle_l/2 - 4, "no solid right end left past the channel; shorten stop_pitch");
+assert(slider_w - 2*hex_c >= bore_od + 1.5, "slider front too narrow for the cap bores; widen slider_w");
+assert(slider_h >= 2*hex_c + 2, "slider too thin for its chamfers; lower hex_c");
+assert(rail_h >= hex_c + 1, "rail must rise past the slider's back chamfer");
 assert(slider_h - rail_h - rail_gap >= 2.5, "stem bridge over the rail is too thin; lower rail_h");
-assert(keep_h >= 3.5, "keeper too short to hold the stem; raise keep_h");
 assert(nfc_y + chan_hw + 3 < pw, "channel runs past the top of the phone");
 assert(stop_h < phone_cl + phone_w/2 - 7, "right end stop would block the USB-C plug; lower stop_h");
 assert(nfc_y - chan_hw > stop_h, "end stop would block the channel; lower stop_h");
 
 /* =====================================================================
-   CRADLE  (print back-face down; no supports)
+   CRADLE  (print back-face down with the slider inside; no supports)
    ===================================================================== */
-module cradle() {
+module cradle() {     // the printed part: cradle with its slider, printed at ON
+    cradle_body();        // so the left end wall prints over an empty channel
+    translate([nfc_x + stop_pitch, nfc_y, 0]) slider();
+}
+
+// The channel's cross-section (cradle Y, Z): the slider's hexagonal section
+// grown by slide_cl, open through the back (the slider prints on the bed) and
+// to the front (tags and caps).
+module channel_section() {
+    a = ch_a; b = chan_hw; y = nfc_y;
+    polygon([[y - a, -1], [y + a, -1], [y + a, 0], [y + b, ch_z1], [y + b, slider_h - ch_z1],
+             [y + a, slider_h], [y + a, plate_t + 1], [y - a, plate_t + 1], [y - a, slider_h],
+             [y - b, slider_h - ch_z1], [y - b, ch_z1], [y - a, 0]]);
+}
+
+module cradle_body() {
     difference() {
         union() {
             translate([-cradle_l/2, -wall, 0]) cube([cradle_l, plate_top + wall, plate_t]);
@@ -268,24 +291,26 @@ module cradle() {
             if (lip > 0)
                 translate([-cradle_l/2, -eps, cradle_h - lip_t]) cube([cradle_l, lip + eps, lip_t]);
             // end stops: the left one locates the phone so the antenna lines
-            // up; the right one keeps it from sliding out. Both stay low, so
-            // the right one clears the USB-C port (centered on the end face).
-            for (x = [-cradle_l/2, cradle_l/2 - wall])
-                translate([x, -wall, 0]) cube([wall, stop_h + wall, plate_t + pt]);
+            // up, and runs the full height of the phone: in front of the
+            // channel it ties the plate above the channel to the plate below
+            // (the slider passes behind it at OFF). The right one keeps the
+            // phone from sliding out and stays low to clear the USB-C port.
+            translate([-cradle_l/2, -wall, 0]) cube([wall, pw + 0.5 + wall, plate_t + pt]);
+            translate([cradle_l/2 - wall, -wall, 0]) cube([wall, stop_h + wall, plate_t + pt]);
             // rubber-band pins (the hook version cuts slots instead, below)
             if (!is_hook) for (s = [-1, 1]) translate([s*band_pin_x, band_y, plate_t - eps])
                 band_post(band_z0 - plate_t + eps);
         }
-        // slider channel, full length, open toward the phone
-        translate([-300, nfc_y - chan_hw, floor_t]) cube([600, 2*chan_hw, plate_t]);
+        // slider channel: open at the left end (the slider sticks out at
+        // OFF), closed at the right
+        translate([-300, 0, 0]) rotate([90, 0, 90]) linear_extrude(300 + chan_end) channel_section();
         // slot for the mast, from the rail out through the top edge. Its
         // ends are the hard stops at OFF and ON. Over the rail only the
         // front is cut, for the stem's bridge.
         translate([-notch_hl, ry1, -1]) cube([2*notch_hl, plate_top, plate_t + 2]);
-        translate([-notch_hl, ry0 - eps, floor_t + rail_h]) cube([2*notch_hl, rail_w + 2*eps, plate_t]);
-        // keeper peg holes, one each side of the slot
-        for (s = [-1, 1]) translate([s*keep_px, keep_ym, plate_t - keep_peg - 1])
-            cylinder(d = keep_peg + 2*keep_cl, h = keep_peg + 2, $fn = 24);
+        translate([-notch_hl, nfc_y + ch_a - eps, floor_t + rail_h])
+            cube([2*notch_hl, ry1 - nfc_y - ch_a + 2*eps, plate_t]);
+        labels();
         if (is_hook) for (s = [-1, 1]) hook_slot(s);
         // round the top corners
         for (s = [-1, 1]) translate([s*cradle_l/2, plate_top, -1])
@@ -293,24 +318,10 @@ module cradle() {
     }
 }
 
-// Keeper, in cradle coordinates: a bar on the plate face spanning the slot
-// between the phone's top edge and the band line, in front of the stem.
-// Pegs press into the cradle; OFF / ON are engraved on its front.
-module keeper_installed() {
-    difference() {
-        union() {
-            translate([-keep_x, keep_y0, plate_t]) cube([2*keep_x, keep_y1 - keep_y0, keep_t]);
-            for (s = [-1, 1]) translate([s*keep_px, keep_ym, plate_t - keep_peg + eps])
-                cylinder(d1 = keep_peg - 0.6, d2 = keep_peg, h = keep_peg, $fn = 24);
-        }
-        for (l = [["OFF", -keep_px], ["ON", keep_px]])
-            translate([l[1], keep_ym, plate_t + keep_t - 0.6]) linear_extrude(1)
-                text(l[0], size = 3, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
-    }
-}
-
-module keeper() {   // print front face down, pegs up
-    translate([0, (keep_y0 + keep_y1)/2, plate_t + keep_t]) rotate([180, 0, 0]) keeper_installed();
+module labels() {   // engraved just above the phone, beside the slot
+    for (l = [["OFF", -lab_px], ["ON", lab_px]])
+        translate([l[1], lab_ym, plate_t - 0.6]) linear_extrude(1)
+            text(l[0], size = 3, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
 }
 
 // Integral band hook, side s (-1 left, +1 right): a round-bottomed slot cut
@@ -344,7 +355,7 @@ module band_post(base) {
 }
 
 /* =====================================================================
-   SLIDER  (print bottom-down; same as installed orientation)
+   SLIDER  (prints in place inside the cradle; same orientation)
    ON tag at local -stop_pitch, OFF tag at +stop_pitch. Thumb tab to the
    RIGHT puts the ON tag on the antenna; LEFT = OFF; centered = neutral.
    Tags drop into threaded pockets on the phone-facing (top) side and
@@ -372,8 +383,18 @@ module slider() {
     tab_z    = plate_t + pt + tab_fwd - floor_t; // tab reaches past the screen
     difference() {
         union() {
-            translate([-slider_len/2, -slider_w/2, 0]) cube([slider_len, slider_w, slider_h]);
-            translate([mast_x - stem_w/2, 0, 0]) cube([stem_w, mast_top + eps, slider_h]);
+            // body: hexagonal edges that run in the cradle's grooves
+            translate([-slider_len/2, 0, 0]) rotate([90, 0, 90]) linear_extrude(slider_len)
+                polygon([[-(slider_w/2 - hex_c), 0], [slider_w/2 - hex_c, 0], [slider_w/2, hex_c],
+                         [slider_w/2, slider_h - hex_c], [slider_w/2 - hex_c, slider_h],
+                         [-(slider_w/2 - hex_c), slider_h], [-slider_w/2, slider_h - hex_c],
+                         [-slider_w/2, hex_c]]);
+            // stem, bridging over the cradle's rail (tunnel underneath)
+            difference() {
+                translate([mast_x - stem_w/2, 0, 0]) cube([stem_w, mast_top + eps, slider_h]);
+                translate([mast_x - stem_w/2 - 1, slider_w/2 - hex_c, -1])
+                    cube([stem_w + 2, ry1 - nfc_y + slide_cl - (slider_w/2 - hex_c), 1 + rail_h + rail_gap]);
+            }
             // thumb tab above the plate's top edge
             translate([mast_x - tab_w/2, mast_top, 0]) cube([tab_w, tab_h, tab_z]);
             // rubber-band peg; its waist lines up with the cradle pins
@@ -394,9 +415,6 @@ module slider() {
             translate([0, 0, slider_h - 0.5])    // entry chamfer
                 cylinder(r1 = cap_r - thr_e + thr_cl, r2 = bore_od/2 + 0.5, h = 0.5 + eps);
         }
-        // tunnel under the stem where it bridges over the cradle's rail
-        translate([mast_x - stem_w/2 - 1, ry0 - nfc_y - slide_cl, -1])
-            cube([stem_w + 2, rail_w + 2*slide_cl, 1 + rail_h + rail_gap]);
         // grip ridges on the front of the tab
         for (i = [-2:2]) translate([mast_x + i*3.5, mast_top + tab_h/2, tab_z])
             cube([1.2, tab_h + 1, 1.6], center = true);
@@ -419,9 +437,11 @@ module stand_profile() {
     F = P(-wall, cradle_h + 2);
     difference() {
         polygon([[F[0], 0], [stand_d, 0], [stand_d, base_t], [T[0] + 10, T[1]], T, B, F]);
-        // the cradle envelope
-        translate([corner_u, lift]) rotate(tilt)
+        // the cradle envelope, with a shallow relief behind the slider
+        translate([corner_u, lift]) rotate(tilt) {
             translate([-stand_cl, -stand_cl]) square([400, 200]);
+            translate([wall + nfc_y - chan_hw - 1, -relief]) square([2*chan_hw + 2, relief + 1]);
+        }
     }
 }
 
@@ -503,8 +523,10 @@ module oontz_profile() {
         translate([pad_w, strap_t]) square([oontz_base - 2*pad_w, oontz_lift]);   // open middle
         for (b = o_bars) translate(b)    // crossbar holes
             square([bar_w + 2*bar_cl, bar_h + 2*bar_cl], center = true);
-        translate(o_B) rotate(o_tilt)    // the cradle envelope
+        translate(o_B) rotate(o_tilt) {  // the cradle envelope, relieved behind the slider
             translate([-stand_cl, -stand_cl]) square([400, 200]);
+            translate([wall + nfc_y - chan_hw - 1, -relief]) square([2*chan_hw + 2, relief + 1]);
+        }
     }
 }
 
@@ -536,48 +558,44 @@ module assembly() {
         color("gray") oontz_bars_installed();
     } else color("dimgray") stand();
     multmatrix(oontz ? cradle_mount(o_B[0], o_B[1], o_tilt) : cradle_on_stand()) {
-        color("steelblue") cradle();
+        color("steelblue") cradle_body();
         color("orange") translate([nfc_x + slider_pos*stop_pitch, nfc_y, floor_t]) {
             slider();
             for (s = [-1, 1]) color("gold") translate([s*stop_pitch, 0, bore_z]) cap();
         }
-        color("darkslategray") keeper_installed();
         color("red", 0.6) translate([nfc_x, nfc_y, plate_t]) cylinder(d = 6, h = 0.3); // antenna mark
         %translate([-phone_l/2, phone_cl, plate_t]) cube([phone_l, phone_w, phone_t]);
     }
 }
 
 // All parts in print orientation, packed in two rows and centered on the bed.
-//   row 1: cradle | stand (turned 90 deg)
-//   row 2: slider | cap | cap
+//   row 1: cradle (with its slider) | stand (turned 90 deg)
+//   row 2: cap | cap
 module print_layout() {
     g        = bed_gap;
     cap_or   = cap_r + thr_e;                         // cap outer radius
     stand_y0 = P(-wall, cradle_h + 2)[0];             // stand's front edge
     stand_dx = stand_d - stand_y0;                    // stand footprint once turned
-    slid_top = plate_top - nfc_y + tab_h;             // slider tab tip (local Y)
-    row1_h   = max(plate_top + wall, stand_w);
-    W = max(cradle_l + g + stand_dx, slider_len + 2*g + 4*cap_or);
-    H = row1_h + g + slider_w/2 + slid_top + g + (keep_y1 - keep_y0);
+    cr_left  = cradle_l/2;                             // slider prints at ON, inside the cradle
+    cr_h     = plate_top + tab_h + wall;               // tab rises above the top edge
+    row1_h   = max(cr_h, stand_w);
+    W = max(cr_left + cradle_l/2 + g + stand_dx, 4*cap_or + g);
+    H = row1_h + g + 2*cap_or;
     echo(str("PRINT LAYOUT ", W, " x ", H, " mm on a ", bed_x, " x ", bed_y, " bed"));
     assert(W <= bed_x && H <= bed_y, "parts don't fit the bed: raise bed_x/bed_y or print in two plates");
     ox = (bed_x - W)/2;
     oy = (bed_y - H)/2;
     // [name, x, y, rotation about Z]; build_3mf.py reads these from the echo
     places = [
-        ["cradle", ox + cradle_l/2,                   oy + wall,                 0],
-        ["stand",  ox + cradle_l + g + stand_d,       oy + stand_w/2,            90],
-        ["slider", ox + slider_len/2,                 oy + row1_h + g + slider_w/2, 0],
-        ["cap",    ox + slider_len + g + cap_or,      oy + row1_h + g + cap_or,  0],
-        ["cap",    ox + slider_len + 2*g + 3*cap_or,  oy + row1_h + g + cap_or,  0],
-        ["keeper", ox + keep_x,                       oy + H - (keep_y1 - keep_y0)/2, 0]];
+        ["cradle", ox + cr_left,                                 oy + wall,                0],
+        ["stand",  ox + cr_left + cradle_l/2 + g + stand_d,      oy + stand_w/2,           90],
+        ["cap",    ox + cap_or,                                  oy + row1_h + g + cap_or, 0],
+        ["cap",    ox + 3*cap_or + g,                            oy + row1_h + g + cap_or, 0]];
     for (q = places) {
         echo(str("PLACE ", q[0], " ", q[1], " ", q[2], " ", q[3], " 1"));
         translate([q[1], q[2], 0]) rotate(q[3])
             if      (q[0] == "cradle") cradle();
             else if (q[0] == "stand")  stand();
-            else if (q[0] == "slider") slider();
-            else if (q[0] == "keeper") keeper();
             else                       cap();
     }
 }
@@ -609,7 +627,8 @@ else if (part == "cap")    cap();
 else if (part == "stand")  stand();
 else if (part == "oontz")  oontz_bracket();
 else if (part == "oontz_bar") oontz_bar();
-else if (part == "keeper") keeper();
 else if (part == "print" || part == "plate") print_layout();
+else if (part == "section")   // check the print-in-place gaps: a 1 mm slice at X = section_x
+    intersection() { cradle(); translate([section_x - 0.5, -50, -1]) cube([1, 200, 50]); }
 else if (part == "print_oontz") print_layout_oontz();
 else assembly();

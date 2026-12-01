@@ -1,6 +1,6 @@
 # NFC slider phone stand (Pixel 6a, landscape)
 
-A landscape desk stand with a 3-position slider behind the phone. The slider carries two 25 mm NFC tags in threaded pockets, each closed by a coin-screw cap, so you can swap tags any time:
+A landscape desk stand with a 3-position slider behind the phone. The slider is printed in place inside the cradle, so the two are one part: it can't fall out, pop forward or twist. It carries two 25 mm NFC tags in threaded pockets, each closed by a coin-screw cap, so you can swap tags any time:
 
 | Thumb tab | Tag over the antenna | Tasker   |
 |-----------|----------------------|----------|
@@ -13,13 +13,13 @@ ON and OFF are momentary. Slide the tab to an end (the slot ends are hard stops)
 Files:
 - `nfc_slider_stand.scad`: the parametric source.
 - `nfc_slider_print.3mf`: a Bambu Studio project with two plates and round **pin** band anchors. Every part is its own object.
-  - **Plate 1:** cradle, slider, two caps, the keeper, and the desk stand.
+  - **Plate 1:** the cradle with its slider printed inside it, two caps, and the desk stand.
   - **Plate 2:** two OontZ Angle 3 speaker brackets and two crossbars for travel (see [Travel stand](#travel-stand-oontz-angle-3)).
 - `nfc_slider_print_hooks.3mf`: the same two plates, with **hook** band anchors.
 - `bambu_project_settings.config`: printer and filament settings that `build_3mf.py` embeds (Bambu A1, PLA). Bambu Studio needs settings to slice the plates. Replace this file with one saved from your own printer if yours differs.
 - `build_3mf.py`: rebuilds the 3MF.
 - `print_plate.stl`: the same layout as one merged mesh.
-- `cradle.stl`, `slider.stl`, `cap.stl`, `keeper.stl`, `stand.stl`, `oontz.stl`, `oontz_bar.stl`: the parts, one file each.
+- `cradle.stl` (cradle and slider together), `cap.stl`, `stand.stl`, `oontz.stl`, `oontz_bar.stl`: the parts, one file each.
 - `preview_*.png`: rendered previews.
 
 ## 1. Calibrate before printing (important)
@@ -42,31 +42,26 @@ Then regenerate the parts and the 3MF:
 python build_3mf.py -D nfc_from_top=48 -D stop_pitch=40
 ```
 
-This renders each part STL, then writes `nfc_slider_print.3mf`. For the hook version, run `python build_3mf.py -D 'band_anchor="hook"' -o nfc_slider_print_hooks.3mf`. A build with `-o` renders its parts in a temporary folder, so it doesn't overwrite the default STLs. Any `-D` overrides go to OpenSCAD; editing the defaults in the `.scad` works too. Set `bed_x`/`bed_y` if your bed isn't 256 × 256 mm. To render a single part, use `openscad -D 'part="slider"' -o slider.stl nfc_slider_stand.scad` (parts: `cradle`, `slider`, `cap`, `keeper`, `stand`, `oontz`, `oontz_bar`, `print`, `print_oontz`).
+This renders each part STL, then writes `nfc_slider_print.3mf`. For the hook version, run `python build_3mf.py -D 'band_anchor="hook"' -o nfc_slider_print_hooks.3mf`. A build with `-o` renders its parts in a temporary folder, so it doesn't overwrite the default STLs. Any `-D` overrides go to OpenSCAD; editing the defaults in the `.scad` works too. Set `bed_x`/`bed_y` if your bed isn't 256 × 256 mm. To render a single part, use `openscad -D 'part="cap"' -o cap.stl nfc_slider_stand.scad` (parts: `cradle`, `cap`, `stand`, `oontz`, `oontz_bar`, `print`, `print_oontz`; `slider` alone and `section` are for checking).
 
 OpenSCAD echoes the dimensions, the antenna position and the plate layout, and it stops with an error if the parameters conflict or the parts don't fit the bed.
 
 ## 2. Print
 
-Open `nfc_slider_print.3mf` in Bambu Studio (or any slicer). The cradle, stand, slider, cap 1, cap 2 and keeper come in as separate objects, already laid out and in print orientation. To reprint only some parts, delete the others or turn them off. None of the parts needs supports or a print pause. Use PLA or PETG with 0.2 mm layers.
+Open `nfc_slider_print.3mf` in Bambu Studio (or any slicer). The cradle (with its slider), stand, cap 1 and cap 2 come in as separate objects, already laid out and in print orientation. To reprint only some parts, delete the others or turn them off. None of the parts needs supports or a print pause. Use PLA or PETG with 0.2 mm layers.
 
 - **Caps:** print with the slot side up. If they bind, raise `thr_cl` (default 0.25 mm) and reprint just the caps. If your printer runs tight, scaling the caps to 99% in the slicer also works.
-- **Slider:** prints with the tag pockets facing up.
-- **Cradle:** prints back-face down.
+- **Cradle and slider:** print together, back-face down, with the slider inside its channel at the ON position. The slider's edges are a shallow hexagon in matching grooves, with 0.4 mm of clearance (`slide_cl`) on every face. Every gap is vertical or at 45°, so nothing prints in mid-air and no supports are needed. Print **without a brim** and keep the slicer's elephant-foot compensation on (Bambu's default), so the first layer doesn't bridge the gap. When the print is done, hold the cradle and push the tab firmly toward OFF to break the slider free; it should then slide easily. If it stays stuck, reprint with `slide_cl` at 0.5.
 - **Stand:** prints base down.
-- **Keeper:** prints front face down, pegs up. The OFF/ON labels are engraved on that face.
-- **Upgrading from an earlier print:** reprint the **cradle** (rail and keeper peg holes), the **slider** (notch under the stem for the rail) and the **keeper**. The caps, tags and stand are unchanged.
-- **Upgrading from the version without bands:** only the **cradle** and **slider** changed. Reuse your stand, caps and tags.
+- **Upgrading from an earlier print:** reprint only the **cradle** (it now includes the slider). Reuse your caps, tags and bands. The desk stand and OontZ brackets gained a shallow groove behind the slider so it slides freely; your old ones still work.
 
 ## 3. Load the tags
 
-Drop a tag into each pocket. Screw a cap in with a coin until it sits flush (US quarter or nickel; the slot is 2 mm wide). With the tab **up** and the pockets facing you, the pocket **farther from the tab** is the **ON** tag and the pocket **under/near the tab** is the **OFF** tag. Each tag sits behind 2 mm of cap plus about 0.65 mm of air.
+Drop a tag into each pocket. Screw a cap in with a coin until it sits flush (US quarter or nickel; the slot is 2 mm wide). With the tab **up** and the pockets facing you, the pocket **farther from the tab** is the **ON** tag and the pocket **under/near the tab** is the **OFF** tag. Each tag sits behind 2 mm of cap plus about 0.4 mm of air.
 
 ## 4. Assemble
 
-Drop the slider straight into the channel from the front, with the caps facing forward and the stem in the slot. The channel's upper wall continues as a rail behind the stem, and the notch under the stem drops over it, so the slider is boxed in on both edges along its whole travel and the bands can't twist it. The phone holds it in, and the stand's tilt keeps it seated when the phone is out. Set the cradle into the stand. Then drop the phone in from the front, screen forward and camera end on the **left**, so it sits on the bottom ledge between the two end stops. Push it against the left end stop. That stop is what keeps the antenna aligned with the slider. The right end stop keeps the phone from sliding out. It's only 18 mm tall, so the USB-C port above it stays clear for a cable.
-
-**Fit the keeper.** Press the keeper's two pegs into the holes on either side of the slot, just above the phone, with OFF on the left. It covers the stem in the gap between the phone and the band line, so pushing the thumb tab can't lever the slider out of its channel. If the pegs are too tight, raise `keep_cl`; if they're loose, add a drop of glue.
+The slider is already in the cradle. Set the cradle into the stand. Then drop the phone in from the front, screen forward and camera end on the **left**, so it sits on the bottom ledge between the two end stops. Push it against the left end stop. That stop is what keeps the antenna aligned with the slider. It runs the full height of the phone, because it also ties the cradle together across the channel; the slider passes behind it at OFF. The right end stop keeps the phone from sliding out. It's only 18 mm tall, so the USB-C port above it stays clear for a cable.
 
 **Fit the bands (pins).** Loop one band around the left pin and the peg on the slider's stem, and a second band around the right pin and the peg. The flared heads keep the bands on.
 
@@ -99,7 +94,7 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
   A3: End If
   A4: Variable Set  %NfcLast  To %TIMES
   ```
-  `%NfcLast` has a capital letter, so it's a global variable and persists between runs. If overshoot happens often, use a slightly shorter band or lower `slide_cl` for more drag.
+  `%NfcLast` has a capital letter, so it's a global variable and persists between runs. If overshoot happens often, use a slightly shorter band.
 - Profile: *Event → Net → NFC Tag*, filter on each tag's ID (or the text you wrote to it). Map the ON tag to your start task and the OFF tag to a stop task.
 
 ## Tuning knobs
@@ -108,15 +103,17 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 |-----------|--------------|
 | `thr_cl` | Cap thread clearance. Raise it if the caps bind; lower it if they're loose. |
 | `cap_h`, `coin_w` | Cap thickness (plastic between the tag and the phone) and coin slot width |
-| `slide_cl` | Slider looseness (lower = more drag, less overshoot) |
-| `rail_w`, `rail_h`, `rail_gap` | The rail behind the stem: width, height above the channel floor, and clearance under the stem's bridge |
+| `slide_cl` | Print-in-place clearance between the slider and the cradle (default 0.4; raise to 0.5 if the slider fuses) |
+| `hex_c` | Size of the 45° chamfers on the slider's edges, which the grooves overlap to hold it in |
+| `rail_w`, `rail_h`, `rail_gap` | The rail behind the stem: width, height from the cradle back, and clearance under the stem's bridge |
+| `relief` | Depth of the groove in the stands behind the slider |
 | `band_flat` | Measured band length. Must fall in the echoed ideal range. |
 | `band_anchor` | `"pin"` or `"hook"` band anchors |
 | `hook_gap`, `hook_depth`, `hook_slant` | Hook slot width (band thickness + clearance), depth from the top edge, and inward lean |
 | `mast_notch` | Depth of the band notches in the slider's stem (hook version) |
 | `band_r`, `band_zone`, `band_head` | Pin and peg waist radius (default 3 mm; the posts print upright, so thicker is much stronger), waist height, and head flare |
-| `above_extra` | Extra height for the strip above the phone (default 0: it is sized to fit the keeper and the band row) |
-| `keep_t`, `keep_h` | Keeper thickness and height |
+| `above_extra` | Extra height for the strip above the phone (default 0: it is sized to fit the label row and the band row) |
+| `label_h` | Height of the OFF/ON label row |
 | `tilt` | Stand angle (default 68°) |
 | `tag_t` | Measured tag thickness |
 | `bed_x`, `bed_y`, `bed_gap` | Build plate size and part spacing for the print layout |
@@ -125,4 +122,3 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 | `hook_lip`, `foot_t` | How far (mm) the bracket hook reaches down the driver face past the ridge, and the plastic under the cradle's corner |
 | `oontz_lift`, `pad_w`, `strap_t` | How high the speaker sits on the bracket pads, pad length, and the ground strap between the pads |
 | `bar_w`, `bar_h`, `bar_mid`, `bar_cl` | Crossbar tenon section, middle width (the shoulders), and tenon clearance |
-| `keep_peg`, `keep_cl` | Keeper peg diameter and peg hole clearance |
