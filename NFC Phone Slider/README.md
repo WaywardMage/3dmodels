@@ -78,9 +78,9 @@ In the OFF position, the left end of the slider sticks out about 45 mm past the 
 
 On a trip, the speaker itself is the stand. The cradle leans against the speaker's **plain back face** and faces away from it, so the speaker plays into the room. The Angle 3's stereo drivers are on the other sloped face, and its bass radiator fires down out of the bottom face, so neither is covered.
 
-- **Print:** plate 2 (two brackets, about 18 min and 10 g). Print plate 1 without the desk stand for the rest.
-- **Brackets:** each one is a thin skin that lies on the back face. A hook wraps over the rounded top ridge, stopping before the driver face. A small foot on the table seats the cradle's bottom ledge, the way the desk stand does.
-- **Fit:** hook both brackets over the ridge, about a third of the way in from each end. Keep them clear of the end with the buttons, and the rubber port flap on its rim. Then set the cradle's ledge into the two feet and lean it back.
+- **Print:** plate 2 (two brackets, about 36 min and 15 g). Print plate 1 without the desk stand for the rest.
+- **Brackets:** each one is a thin skin that lies on the back face. A hook wraps all the way over the rounded top ridge and 6 mm down the driver face (`hook_lip`), so the bracket can't lift off. The lip covers only the very top edge of the grille. A small foot on the table seats the cradle's bottom ledge, the way the desk stand does.
+- **Fit:** slide each bracket on from the end *without* the buttons (or flex the lip over the ridge), about a third of the way in from each end. Keep them clear of the end with the buttons, and the rubber port flap on its rim. Then set the cradle's ledge into the two feet and lean it back.
 - **Measure your speaker first.** The defaults come from retail listings, which disagree. Set `oontz_base` (width of the bottom face) and `oontz_h` (height to the ridge), and `oontz_r` (corner radius) if needed. The lean angle follows from these; OpenSCAD echoes it (about 61°, against 68° on the desk stand).
 - **Preview:** `openscad -D 'part="assembly"' -D 'stand_type="oontz"' nfc_slider_stand.scad`, or see `preview_oontz_side.png`.
 
@@ -116,4 +116,4 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 | `bed_x`, `bed_y`, `bed_gap` | Build plate size and part spacing for the print layout |
 | `oontz_base`, `oontz_h`, `oontz_r` | OontZ speaker: bottom-face width, height to the ridge, corner radius |
 | `clip_t`, `clip_w`, `clip_cl` | Speaker bracket skin thickness, width, and clearance to the speaker |
-| `hook_wrap`, `foot_t` | How far the bracket hook wraps over the ridge, and the plastic under the cradle's corner |
+| `hook_lip`, `foot_t` | How far (mm) the bracket hook reaches down the driver face past the ridge, and the plastic under the cradle's corner |

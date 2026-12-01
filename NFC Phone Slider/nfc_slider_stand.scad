@@ -145,7 +145,8 @@ oontz_l    = 135;    // length (preview only)
 clip_t     = 3;      // bracket skin thickness between speaker and cradle
 clip_w     = 20;     // bracket width along the speaker
 clip_cl    = 0.5;    // clearance between bracket and speaker
-hook_wrap  = 25;     // how far the hook wraps past the top of the ridge (deg)
+hook_lip   = 6;      // hook wraps all the way over the ridge and this far (mm) down
+                     // the driver face, so the bracket can't lift off
 foot_t     = 5;      // plastic under the cradle's bottom-back corner: the neck where
                      // the foot joins the skin, so keep it thick (stiffness ~ t^3)
 
@@ -395,15 +396,15 @@ o_T1   = o_c1 + (oontz_r + o_g)*o_n;                     // skin surface, low ta
 o_B    = o_T1 + ((foot_t - o_T1[1])/sin(o_tilt))*o_d;    // cradle bottom-back corner
 function Pb(Y, Z) = o_B + (Y + wall)*o_d + Z*o_n;        // cradle point -> profile
 o_F    = Pb(-wall, cradle_h + 2);                        // foot's front end
-o_hook = o_c2 + (oontz_r + o_g)*[sin(hook_wrap), cos(hook_wrap)];
+o_dd   = [cos(o_tilt), -sin(o_tilt)];                    // down the driver face
+o_E    = o_c2 + oontz_r*[sin(o_tilt), cos(o_tilt)] + hook_lip*o_dd;   // lip tip, on the speaker
 o_umin = o_F[0];
-o_umax = o_hook[0] + 1;
+o_umax = o_E[0] + o_g*sin(o_tilt) + 1;
 o_vmax = oontz_h + o_g;
 
 echo(str("OONTZ BRACKET: ", o_umax - o_umin, " x ", o_vmax, " x ", clip_w,
          " mm | cradle leans at ", o_tilt, " deg (desk stand: ", tilt, ")"));
-assert(hook_wrap > 5 && hook_wrap < 90 - o_tilt + 10,
-       "hook_wrap should stay on the ridge's rounding, clear of the driver face");
+assert(hook_lip >= 0 && hook_lip < 20, "hook_lip should be a short lip (0-20 mm)");
 
 module oontz_shape(grow = 0) {   // speaker cross-section: overall width and height
     hull() {                         // match what you measure across the rounded corners
@@ -415,10 +416,15 @@ module oontz_shape(grow = 0) {   // speaker cross-section: overall width and hei
 module oontz_profile() {
     difference() {
         union() {
-            intersection() {     // skin down the lean face and over the ridge
+            intersection() {     // skin down the lean face, over the ridge, onto the far face
                 oontz_shape(o_g);
-                polygon([[o_umin - 1, 0], [o_hook[0], 0], o_hook, [o_hook[0], o_vmax + 5],
-                          [o_umin - 1, o_vmax + 5]]);
+                union() {
+                    translate([o_umin - 1, 0]) square([o_c2[0] - o_umin + 1, o_vmax + 5]);
+                    intersection() {     // far side: stop square to the face at the lip tip
+                        translate([o_c2[0], 0]) square([200, o_vmax + 5]);
+                        translate(o_E) rotate(-o_tilt) translate([-400, -200]) square(400);
+                    }
+                }
             }
             // foot: seats the cradle's bottom ledge on the table
             polygon([[o_F[0], 0], o_F, o_B, o_T1, [o_c1[0], 0]]);
