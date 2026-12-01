@@ -13,13 +13,13 @@ ON and OFF are momentary. Slide the tab to an end (the slot ends are hard stops)
 Files:
 - `nfc_slider_stand.scad`: the parametric source.
 - `nfc_slider_print.3mf`: a Bambu Studio project with two plates and round **pin** band anchors. Every part is its own object.
-  - **Plate 1:** cradle, slider, two caps, and the desk stand.
-  - **Plate 2:** two OontZ Angle 3 speaker brackets for travel (see [Travel stand](#travel-stand-oontz-angle-3)).
+  - **Plate 1:** cradle, slider, two caps, the keeper, and the desk stand.
+  - **Plate 2:** two OontZ Angle 3 speaker brackets and two crossbars for travel (see [Travel stand](#travel-stand-oontz-angle-3)).
 - `nfc_slider_print_hooks.3mf`: the same two plates, with **hook** band anchors.
 - `bambu_project_settings.config`: printer and filament settings that `build_3mf.py` embeds (Bambu A1, PLA). Bambu Studio needs settings to slice the plates. Replace this file with one saved from your own printer if yours differs.
 - `build_3mf.py`: rebuilds the 3MF.
 - `print_plate.stl`: the same layout as one merged mesh.
-- `cradle.stl`, `slider.stl`, `cap.stl`, `stand.stl`, `oontz.stl`: the parts, one file each.
+- `cradle.stl`, `slider.stl`, `cap.stl`, `keeper.stl`, `stand.stl`, `oontz.stl`, `oontz_bar.stl`: the parts, one file each.
 - `preview_*.png`: rendered previews.
 
 ## 1. Calibrate before printing (important)
@@ -42,18 +42,20 @@ Then regenerate the parts and the 3MF:
 python build_3mf.py -D nfc_from_top=48 -D stop_pitch=40
 ```
 
-This renders each part STL, then writes `nfc_slider_print.3mf`. For the hook version, run `python build_3mf.py -D 'band_anchor="hook"' -o nfc_slider_print_hooks.3mf`. A build with `-o` renders its parts in a temporary folder, so it doesn't overwrite the default STLs. Any `-D` overrides go to OpenSCAD; editing the defaults in the `.scad` works too. Set `bed_x`/`bed_y` if your bed isn't 256 × 256 mm. To render a single part, use `openscad -D 'part="slider"' -o slider.stl nfc_slider_stand.scad` (parts: `cradle`, `slider`, `cap`, `stand`, `print`).
+This renders each part STL, then writes `nfc_slider_print.3mf`. For the hook version, run `python build_3mf.py -D 'band_anchor="hook"' -o nfc_slider_print_hooks.3mf`. A build with `-o` renders its parts in a temporary folder, so it doesn't overwrite the default STLs. Any `-D` overrides go to OpenSCAD; editing the defaults in the `.scad` works too. Set `bed_x`/`bed_y` if your bed isn't 256 × 256 mm. To render a single part, use `openscad -D 'part="slider"' -o slider.stl nfc_slider_stand.scad` (parts: `cradle`, `slider`, `cap`, `keeper`, `stand`, `oontz`, `oontz_bar`, `print`, `print_oontz`).
 
 OpenSCAD echoes the dimensions, the antenna position and the plate layout, and it stops with an error if the parameters conflict or the parts don't fit the bed.
 
 ## 2. Print
 
-Open `nfc_slider_print.3mf` in Bambu Studio (or any slicer). The cradle, stand, slider, cap 1 and cap 2 come in as separate objects, already laid out and in print orientation. To reprint only some parts, delete the others or turn them off. None of the parts needs supports or a print pause. Use PLA or PETG with 0.2 mm layers.
+Open `nfc_slider_print.3mf` in Bambu Studio (or any slicer). The cradle, stand, slider, cap 1, cap 2 and keeper come in as separate objects, already laid out and in print orientation. To reprint only some parts, delete the others or turn them off. None of the parts needs supports or a print pause. Use PLA or PETG with 0.2 mm layers.
 
 - **Caps:** print with the slot side up. If they bind, raise `thr_cl` (default 0.25 mm) and reprint just the caps. If your printer runs tight, scaling the caps to 99% in the slicer also works.
 - **Slider:** prints with the tag pockets facing up.
 - **Cradle:** prints back-face down.
 - **Stand:** prints base down.
+- **Keeper:** prints front face down, pegs up. The OFF/ON labels are engraved on that face.
+- **Upgrading from the version without the keeper:** reprint the **cradle** (it gains two peg holes) and the **keeper**. The slider, caps and stand are unchanged.
 - **Upgrading from the version without bands:** only the **cradle** and **slider** changed. Reuse your stand, caps and tags.
 
 ## 3. Load the tags
@@ -63,6 +65,8 @@ Drop a tag into each pocket. Screw a cap in with a coin until it sits flush (US 
 ## 4. Assemble
 
 Drop the slider straight into the channel from the front, with the caps facing forward and the stem in the slot. The phone holds it in, and the stand's tilt keeps it seated when the phone is out. Set the cradle into the stand. Then drop the phone in from the front, screen forward and camera end on the **left**, so it sits on the bottom ledge between the two end stops. Push it against the left end stop. That stop is what keeps the antenna aligned with the slider. The right end stop keeps the phone from sliding out. It's only 18 mm tall, so the USB-C port above it stays clear for a cable.
+
+**Fit the keeper.** Press the keeper's two pegs into the holes on either side of the slot, just above the phone, with OFF on the left. It covers the stem in the gap between the phone and the band line, so pushing the thumb tab can't lever the slider out of its channel. If the pegs are too tight, raise `keep_cl`; if they're loose, add a drop of glue.
 
 **Fit the bands (pins).** Loop one band around the left pin and the peg on the slider's stem, and a second band around the right pin and the peg. The flared heads keep the bands on.
 
@@ -78,9 +82,9 @@ In the OFF position, the left end of the slider sticks out about 45 mm past the 
 
 On a trip, the speaker itself is the stand. The cradle leans against the speaker's **plain back face** and faces away from it, so the speaker plays into the room. The Angle 3's stereo drivers are on the other sloped face, and its bass radiator fires down out of the bottom face, so neither is covered.
 
-- **Print:** plate 2 (two brackets, about 36 min and 15 g). Print plate 1 without the desk stand for the rest.
-- **Brackets:** each one is a thin skin that lies on the back face. A hook wraps all the way over the rounded top ridge and 6 mm down the driver face (`hook_lip`), so the bracket can't lift off. The lip covers only the very top edge of the grille. A small foot on the table seats the cradle's bottom ledge, the way the desk stand does.
-- **Fit:** slide each bracket on from the end *without* the buttons (or flex the lip over the ridge), about a third of the way in from each end. Keep them clear of the end with the buttons, and the rubber port flap on its rim. Then set the cradle's ledge into the two feet and lean it back.
+- **Print:** plate 2 (two brackets and two crossbars, about 1 h 15 min and 36 g). Print plate 1 without the desk stand for the rest.
+- **Brackets:** each one is a thin skin that lies on the back face. A hook wraps all the way over the rounded top ridge and 6 mm down the driver face (`hook_lip`), so the bracket can't lift off. The lip covers only the very top edge of the grille. A small foot on the table seats the cradle's bottom ledge, the way the desk stand does. The speaker's bottom isn't flat, so it doesn't sit on the table: each bracket has a base with a pad under each bottom edge, raising the speaker 10 mm (`oontz_lift`). The middle of the base is open, so the bass radiator still has room to breathe. Two crossbars run through holes in both bases and lock the brackets into one rigid frame that sits flat on the table.
+- **Fit:** push the crossbars' narrow ends through the square holes in one bracket until they stop at the shoulders, then add the other bracket. The fit is snug; a drop of glue makes the frame permanent. Slide the speaker into the frame from the end *without* the buttons. Then set the cradle's ledge into the two feet and lean it back.
 - **Measure your speaker first.** The defaults come from retail listings, which disagree. Set `oontz_base` (width of the bottom face) and `oontz_h` (height to the ridge), and `oontz_r` (corner radius) if needed. The lean angle follows from these; OpenSCAD echoes it (about 61°, against 68° on the desk stand).
 - **Preview:** `openscad -D 'part="assembly"' -D 'stand_type="oontz"' nfc_slider_stand.scad`, or see `preview_oontz_side.png`.
 
@@ -117,3 +121,6 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 | `oontz_base`, `oontz_h`, `oontz_r` | OontZ speaker: bottom-face width, height to the ridge, corner radius |
 | `clip_t`, `clip_w`, `clip_cl` | Speaker bracket skin thickness, width, and clearance to the speaker |
 | `hook_lip`, `foot_t` | How far (mm) the bracket hook reaches down the driver face past the ridge, and the plastic under the cradle's corner |
+| `oontz_lift`, `pad_w`, `strap_t` | How high the speaker sits on the bracket pads, pad length, and the ground strap between the pads |
+| `bar_w`, `bar_h`, `bar_mid`, `bar_cl` | Crossbar tenon section, middle width (the shoulders), and tenon clearance |
+| `keep_t`, `keep_peg`, `keep_cl` | Keeper thickness, peg diameter, and peg hole clearance |

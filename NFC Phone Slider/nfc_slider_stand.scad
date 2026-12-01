@@ -30,9 +30,10 @@
 //  cradle back (on the print bed), +Z points toward the phone/screen.
 // =====================================================================
 
-part = "print";   // "cradle" | "slider" | "cap" | "stand" | "oontz" | "assembly"
-                     // | "print" (plate 1: cradle, slider, caps, desk stand)
-                     // | "print_oontz" (plate 2: two OontZ speaker brackets)
+part = "print";   // "cradle" | "slider" | "cap" | "keeper" | "stand" | "oontz" | "oontz_bar"
+                     // | "assembly"
+                     // | "print" (plate 1: cradle, slider, caps, keeper, desk stand)
+                     // | "print_oontz" (plate 2: two OontZ speaker brackets + two crossbars)
 stand_type = "desk"; // assembly preview: "desk" stand or "oontz" speaker brackets
 
 /* ---------------- Print layout ("print" mode) ---------------- */
@@ -122,6 +123,13 @@ hook_slant = 20;     // slot leans INBOARD as it goes down (deg): a barb. The
                      // the slot, and the slot opens upward so gravity helps.
 mast_notch = 1.5;    // depth of the notches in the sides of the slider's stem
 
+// Keeper: a bar across the slot just above the phone, pegged into the cradle
+// on each side. It sits in front of the slider's stem, so pushing the thumb
+// tab can't lever the slider forward out of its channel. Carries the labels.
+keep_t    = 3;       // thickness (in front of the plate face)
+keep_peg  = 3;       // peg diameter
+keep_cl   = 0.15;    // peg hole clearance (press fit; raise if too tight)
+
 // Stand
 tilt      = 68;      // degrees from horizontal
 stand_w   = 110;     // across the phone (X)
@@ -149,6 +157,16 @@ hook_lip   = 6;      // hook wraps all the way over the ridge and this far (mm) 
                      // the driver face, so the bracket can't lift off
 foot_t     = 5;      // plastic under the cradle's bottom-back corner: the neck where
                      // the foot joins the skin, so keep it thick (stiffness ~ t^3)
+// The speaker's bottom isn't flat, so it sits on the brackets, not the table:
+// each bracket has a base with a pad under each bottom edge of the speaker,
+// and two crossbars join the brackets into one rigid frame.
+oontz_lift = 10;     // speaker bottom sits this high on the bracket pads
+pad_w      = 18;     // pad length under each bottom edge (the middle stays open)
+strap_t    = 3;      // ground strap joining the two pads
+bar_w      = 8;      // crossbar tenon section (fits through the brackets)
+bar_h      = 5;
+bar_mid    = 12;     // crossbar width between the brackets (shoulders set the spacing)
+bar_cl     = 0.1;    // tenon clearance per side (snug; a drop of glue makes it permanent)
 
 $fn = 64;
 eps = 0.01;
@@ -168,7 +186,7 @@ cap_r      = pocket_d/2 + thr_e + 0.2;                 // male thread mean radiu
 bore_od    = 2*(cap_r + thr_e + thr_cl);
 plate_t    = floor_t + slide_zc + slider_h + recess;
 cradle_l   = pl + 2*wall;
-plate_top  = pw + above;
+plate_top  = pw + above + (band_anchor == "hook" ? 0 : 2);   // pins: room for the keeper
 cradle_h   = plate_t + pt + lip_t;
 chan_hw    = slider_w/2 + slide_cl;                    // channel half-width
 stem_w     = band_anchor == "hook" ? mast_w + 2*mast_notch : mast_w;
@@ -193,7 +211,12 @@ head_hy    = band_r + band_head;
 //         where d' runs to the bottom of the stem's notch
 function band_loop(d) = is_hook ? 2*(d - (stem_w/2 - mast_notch)) + plate_t + slider_h
                                 : 2*d + 2*PI*band_r;
-band_c     = 2*band_flat;                              // band's relaxed loop
+keep_y0    = pw + 0.5;                                 // keeper: just above the phone
+keep_y1    = band_y - (is_hook ? hook_gap/2 + 0.8 : head_hy + 0.5);   // up to the bands
+keep_ym    = (keep_y0 + keep_y1)/2;
+keep_x     = notch_hl + 12;                            // half-length
+keep_px    = notch_hl + 6;                             // peg / label X
+band_c     = 2*band_flat;                             // band's relaxed loop
 band_ctr   = band_loop(band_pin_x)/band_c - 1;               // stretch at center
 band_max   = band_loop(band_pin_x + stop_pitch)/band_c - 1;  // at full travel
 
@@ -214,8 +237,7 @@ assert(is_hook || (cradle_l/2 - band_pin_x - head_hx) + (plate_top - band_y - he
        "band pin clips the cradle's rounded corner; lower band_pin_x");
 assert(!is_hook || band_pin_x - hook_gap > notch_hl + 5, "hook slot too close to the slider slot");
 assert(!is_hook || stem_w - 2*mast_notch >= 6, "stem notches leave too little plastic; widen mast_w");
-assert(band_y - (is_hook ? hook_gap/2 : band_r) > pw + 3 + 2.25,
-       "band line overlaps the OFF/ON labels; raise `above`");
+assert(keep_y1 - keep_y0 >= 5, "no room for the keeper between the phone and the bands; raise `above`");
 assert(nfc_y + chan_hw + 3 < pw, "channel runs past the top of the phone");
 assert(stop_h < phone_cl + phone_w/2 - 7, "right end stop would block the USB-C plug; lower stop_h");
 assert(nfc_y - chan_hw > stop_h, "end stop would block the channel; lower stop_h");
@@ -245,7 +267,9 @@ module cradle() {
         // slot for the mast, from the channel out through the top edge.
         // Its ends are the hard stops at OFF and ON.
         translate([nfc_x + mast_x - notch_hl, nfc_y, -1]) cube([2*notch_hl, plate_top, plate_t + 2]);
-        labels();
+        // keeper peg holes, one each side of the slot
+        for (s = [-1, 1]) translate([s*keep_px, keep_ym, plate_t - keep_peg - 1])
+            cylinder(d = keep_peg + 2*keep_cl, h = keep_peg + 2, $fn = 24);
         if (is_hook) for (s = [-1, 1]) hook_slot(s);
         // round the top corners
         for (s = [-1, 1]) translate([s*cradle_l/2, plate_top, -1])
@@ -253,11 +277,24 @@ module cradle() {
     }
 }
 
-module labels() {   // engraved just above the phone, beside the slot, below the band line
-    ly = pw + 3;
-    for (l = [["OFF", nfc_x + mast_x - notch_hl - 10], ["ON", nfc_x + mast_x + notch_hl + 8]])
-        translate([l[1], ly, plate_t - 0.6]) linear_extrude(1)
-            text(l[0], size = 4.5, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+// Keeper, in cradle coordinates: a bar on the plate face spanning the slot
+// between the phone's top edge and the band line, in front of the stem.
+// Pegs press into the cradle; OFF / ON are engraved on its front.
+module keeper_installed() {
+    difference() {
+        union() {
+            translate([-keep_x, keep_y0, plate_t]) cube([2*keep_x, keep_y1 - keep_y0, keep_t]);
+            for (s = [-1, 1]) translate([s*keep_px, keep_ym, plate_t - keep_peg + eps])
+                cylinder(d1 = keep_peg - 0.6, d2 = keep_peg, h = keep_peg, $fn = 24);
+        }
+        for (l = [["OFF", -keep_px], ["ON", keep_px]])
+            translate([l[1], keep_ym, plate_t + keep_t - 0.6]) linear_extrude(1)
+                text(l[0], size = 4, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+    }
+}
+
+module keeper() {   // print front face down, pegs up
+    translate([0, (keep_y0 + keep_y1)/2, plate_t + keep_t]) rotate([180, 0, 0]) keeper_installed();
 }
 
 // Integral band hook, side s (-1 left, +1 right): a round-bottomed slot cut
@@ -383,12 +420,14 @@ function cradle_on_stand() = cradle_mount(corner_u, lift);
 /* =====================================================================
    OONTZ BRACKET  (print lying flat on its profile; print two)
    Profile coords as the stand: u = depth, v = height. The speaker's bottom
-   face is on v = 0 from u = 0 to oontz_base; the cradle leans on its -u
-   face, with the phone facing -u, away from the speaker.
+   face sits on the bracket's pads at v = oontz_lift, from u = 0 to
+   oontz_base; the cradle leans on its -u face, with the phone facing -u,
+   away from the speaker. Two crossbars run through both brackets.
    ===================================================================== */
 o_g    = clip_cl + clip_t;                               // skin outer offset
-o_c1   = [oontz_r, oontz_r];                             // bottom corner (lean side)
-o_c2   = [oontz_base/2, oontz_h - oontz_r];              // top ridge
+o_c1   = [oontz_r, oontz_lift + oontz_r];                // bottom corner (lean side)
+o_c3   = [oontz_base - oontz_r, oontz_lift + oontz_r];   // bottom corner (driver side)
+o_c2   = [oontz_base/2, oontz_lift + oontz_h - oontz_r]; // top ridge
 o_tilt = atan2(o_c2[1] - o_c1[1], o_c2[0] - o_c1[0]);    // slope of the lean face
 o_n    = [-sin(o_tilt), cos(o_tilt)];                    // its outward normal
 o_d    = [cos(o_tilt), sin(o_tilt)];                     // and its direction
@@ -399,16 +438,22 @@ o_F    = Pb(-wall, cradle_h + 2);                        // foot's front end
 o_dd   = [cos(o_tilt), -sin(o_tilt)];                    // down the driver face
 o_E    = o_c2 + oontz_r*[sin(o_tilt), cos(o_tilt)] + hook_lip*o_dd;   // lip tip, on the speaker
 o_umin = o_F[0];
-o_umax = o_E[0] + o_g*sin(o_tilt) + 1;
-o_vmax = oontz_h + o_g;
+o_umax = max(o_E[0] + o_g*sin(o_tilt) + 1, oontz_base + 2);
+o_vmax = oontz_lift + oontz_h + o_g;
+o_sp   = oontz_l/2 - clip_w/2 - 20;                      // bracket centers at +/- this X
+o_bars = [[pad_w/2, (oontz_lift - clip_cl)/2],           // crossbar centers (u, v)
+          [oontz_base - pad_w/2, (oontz_lift - clip_cl)/2]];
+bar_len = 2*o_sp + clip_w;
 
 echo(str("OONTZ BRACKET: ", o_umax - o_umin, " x ", o_vmax, " x ", clip_w,
          " mm | cradle leans at ", o_tilt, " deg (desk stand: ", tilt, ")"));
 assert(hook_lip >= 0 && hook_lip < 20, "hook_lip should be a short lip (0-20 mm)");
+assert(oontz_lift - clip_cl - bar_h - 2*bar_cl >= 3, "pads too thin around the crossbars; raise oontz_lift");
+assert(bar_w + 2*bar_cl + 3 <= pad_w, "pads too short for the crossbars; raise pad_w");
 
 module oontz_shape(grow = 0) {   // speaker cross-section: overall width and height
     hull() {                         // match what you measure across the rounded corners
-        for (c = [[oontz_r, oontz_r], [oontz_base - oontz_r, oontz_r], [oontz_base/2, oontz_h - oontz_r]])
+        for (c = [o_c1, o_c3, o_c2])
             translate(c) circle(r = oontz_r + grow);
     }
 }
@@ -428,8 +473,17 @@ module oontz_profile() {
             }
             // foot: seats the cradle's bottom ledge on the table
             polygon([[o_F[0], 0], o_F, o_B, o_T1, [o_c1[0], 0]]);
+            // base: a pad under each bottom edge of the speaker, joined by a
+            // ground strap; the middle stays open under the bass radiator
+            difference() {
+                square([oontz_base + 2, oontz_lift]);
+                translate([pad_w, strap_t]) square([oontz_base - 2*pad_w, oontz_lift]);
+            }
         }
         oontz_shape(clip_cl);
+        translate([pad_w, strap_t]) square([oontz_base - 2*pad_w, oontz_lift]);   // open middle
+        for (b = o_bars) translate(b)    // crossbar holes
+            square([bar_w + 2*bar_cl, bar_h + 2*bar_cl], center = true);
         translate(o_B) rotate(o_tilt)    // the cradle envelope
             translate([-stand_cl, -stand_cl]) square([400, 200]);
     }
@@ -441,6 +495,17 @@ module oontz_bracket_installed() {
     rotate([90, 0, 90]) translate([0, 0, -clip_w/2]) linear_extrude(clip_w) oontz_profile();
 }
 
+// Crossbar: tenons pass through both brackets, flush with their outer faces;
+// the wider middle's shoulders set the bracket spacing. Prints lying flat.
+module oontz_bar() {
+    translate([-bar_len/2, -bar_w/2, 0]) cube([bar_len, bar_w, bar_h]);
+    translate([-(o_sp - clip_w/2), -bar_mid/2, 0]) cube([2*(o_sp - clip_w/2), bar_mid, bar_h]);
+}
+
+module oontz_bars_installed() {
+    for (b = o_bars) translate([0, b[0], b[1] - bar_h/2]) oontz_bar();
+}
+
 /* =====================================================================
    OUTPUT
    ===================================================================== */
@@ -448,8 +513,8 @@ module assembly() {
     oontz = stand_type == "oontz";
     if (oontz) {
         % rotate([90, 0, 90]) translate([0, 0, -oontz_l/2]) linear_extrude(oontz_l) oontz_shape();
-        for (s = [-1, 1]) color("dimgray") translate([s*(oontz_l/2 - clip_w/2 - 20), 0, 0])
-            oontz_bracket_installed();
+        for (s = [-1, 1]) color("dimgray") translate([s*o_sp, 0, 0]) oontz_bracket_installed();
+        color("gray") oontz_bars_installed();
     } else color("dimgray") stand();
     multmatrix(oontz ? cradle_mount(o_B[0], o_B[1], o_tilt) : cradle_on_stand()) {
         color("steelblue") cradle();
@@ -457,6 +522,7 @@ module assembly() {
             slider();
             for (s = [-1, 1]) color("gold") translate([s*stop_pitch, 0, bore_z]) cap();
         }
+        color("darkslategray") keeper_installed();
         color("red", 0.6) translate([nfc_x, nfc_y, plate_t]) cylinder(d = 6, h = 0.3); // antenna mark
         %translate([-phone_l/2, phone_cl, plate_t]) cube([phone_l, phone_w, phone_t]);
     }
@@ -473,7 +539,7 @@ module print_layout() {
     slid_top = plate_top - nfc_y + tab_h;             // slider tab tip (local Y)
     row1_h   = max(plate_top + wall, stand_w);
     W = max(cradle_l + g + stand_dx, slider_len + 2*g + 4*cap_or);
-    H = row1_h + g + slider_w/2 + slid_top;
+    H = row1_h + g + slider_w/2 + slid_top + g + (keep_y1 - keep_y0);
     echo(str("PRINT LAYOUT ", W, " x ", H, " mm on a ", bed_x, " x ", bed_y, " bed"));
     assert(W <= bed_x && H <= bed_y, "parts don't fit the bed: raise bed_x/bed_y or print in two plates");
     ox = (bed_x - W)/2;
@@ -484,29 +550,37 @@ module print_layout() {
         ["stand",  ox + cradle_l + g + stand_d,       oy + stand_w/2,            90],
         ["slider", ox + slider_len/2,                 oy + row1_h + g + slider_w/2, 0],
         ["cap",    ox + slider_len + g + cap_or,      oy + row1_h + g + cap_or,  0],
-        ["cap",    ox + slider_len + 2*g + 3*cap_or,  oy + row1_h + g + cap_or,  0]];
+        ["cap",    ox + slider_len + 2*g + 3*cap_or,  oy + row1_h + g + cap_or,  0],
+        ["keeper", ox + keep_x,                       oy + H - (keep_y1 - keep_y0)/2, 0]];
     for (q = places) {
         echo(str("PLACE ", q[0], " ", q[1], " ", q[2], " ", q[3], " 1"));
         translate([q[1], q[2], 0]) rotate(q[3])
             if      (q[0] == "cradle") cradle();
             else if (q[0] == "stand")  stand();
             else if (q[0] == "slider") slider();
+            else if (q[0] == "keeper") keeper();
             else                       cap();
     }
 }
 
-// Plate 2: the two OontZ brackets, lying flat side by side, centered on the bed.
+// Plate 2: the two OontZ brackets lying flat side by side, the two crossbars
+// below them, centered on the bed.
 module print_layout_oontz() {
     w = o_umax - o_umin;                     // one bracket's footprint
     h = o_vmax;
-    W = 2*w + bed_gap;
-    echo(str("PRINT LAYOUT (oontz) ", W, " x ", h, " mm on a ", bed_x, " x ", bed_y, " bed"));
-    assert(W <= bed_x && h <= bed_y, "OontZ brackets don't fit the bed");
+    W = max(2*w + bed_gap, bar_len);
+    H = h + 2*(bed_gap + bar_mid);
+    echo(str("PRINT LAYOUT (oontz) ", W, " x ", H, " mm on a ", bed_x, " x ", bed_y, " bed"));
+    assert(W <= bed_x && H <= bed_y, "OontZ parts don't fit the bed");
+    oy = (bed_y - H)/2;
     for (i = [0, 1]) {
-        x = (bed_x - W)/2 - o_umin + i*(w + bed_gap);
-        y = (bed_y - h)/2;
+        x = (bed_x - (2*w + bed_gap))/2 - o_umin + i*(w + bed_gap);
+        y = oy + 2*(bed_gap + bar_mid);
         echo(str("PLACE oontz ", x, " ", y, " 0 2"));
         translate([x, y, 0]) oontz_bracket();
+        by = oy + bar_mid/2 + i*(bar_mid + bed_gap);
+        echo(str("PLACE oontz_bar ", bed_x/2, " ", by, " 0 2"));
+        translate([bed_x/2, by, 0]) oontz_bar();
     }
 }
 
@@ -515,6 +589,8 @@ else if (part == "slider") slider();
 else if (part == "cap")    cap();
 else if (part == "stand")  stand();
 else if (part == "oontz")  oontz_bracket();
+else if (part == "oontz_bar") oontz_bar();
+else if (part == "keeper") keeper();
 else if (part == "print" || part == "plate") print_layout();
 else if (part == "print_oontz") print_layout_oontz();
 else assembly();

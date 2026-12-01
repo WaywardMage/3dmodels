@@ -34,8 +34,8 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCAD = os.path.join(HERE, "nfc_slider_stand.scad")
 OUT = os.path.join(HERE, "nfc_slider_print.3mf")
-PARTS = ["cradle", "stand", "slider", "cap", "oontz"]
-LABELS = {"oontz": "oontz bracket"}
+PARTS = ["cradle", "stand", "slider", "cap", "keeper", "oontz", "oontz_bar"]
+LABELS = {"oontz": "oontz bracket", "oontz_bar": "oontz crossbar"}
 LAYOUTS = ["print", "print_oontz"]          # one OpenSCAD layout per plate
 BAMBU_APP = "BambuStudio-02.09.02.62"
 PLATE_GAP = 0.2                             # Bambu Studio spaces plates 1.2 bed widths apart
