@@ -55,7 +55,7 @@ Open `nfc_slider_print.3mf` in Bambu Studio (or any slicer). The cradle, stand, 
 - **Cradle:** prints back-face down.
 - **Stand:** prints base down.
 - **Keeper:** prints front face down, pegs up. The OFF/ON labels are engraved on that face.
-- **Upgrading from the version without the keeper:** reprint the **cradle** (it gains two peg holes) and the **keeper**. The slider, caps and stand are unchanged.
+- **Upgrading from an earlier print:** reprint the **cradle** (rail and keeper peg holes), the **slider** (notch under the stem for the rail) and the **keeper**. The caps, tags and stand are unchanged.
 - **Upgrading from the version without bands:** only the **cradle** and **slider** changed. Reuse your stand, caps and tags.
 
 ## 3. Load the tags
@@ -64,7 +64,7 @@ Drop a tag into each pocket. Screw a cap in with a coin until it sits flush (US 
 
 ## 4. Assemble
 
-Drop the slider straight into the channel from the front, with the caps facing forward and the stem in the slot. The phone holds it in, and the stand's tilt keeps it seated when the phone is out. Set the cradle into the stand. Then drop the phone in from the front, screen forward and camera end on the **left**, so it sits on the bottom ledge between the two end stops. Push it against the left end stop. That stop is what keeps the antenna aligned with the slider. The right end stop keeps the phone from sliding out. It's only 18 mm tall, so the USB-C port above it stays clear for a cable.
+Drop the slider straight into the channel from the front, with the caps facing forward and the stem in the slot. The channel's upper wall continues as a rail behind the stem, and the notch under the stem drops over it, so the slider is boxed in on both edges along its whole travel and the bands can't twist it. The phone holds it in, and the stand's tilt keeps it seated when the phone is out. Set the cradle into the stand. Then drop the phone in from the front, screen forward and camera end on the **left**, so it sits on the bottom ledge between the two end stops. Push it against the left end stop. That stop is what keeps the antenna aligned with the slider. The right end stop keeps the phone from sliding out. It's only 18 mm tall, so the USB-C port above it stays clear for a cable.
 
 **Fit the keeper.** Press the keeper's two pegs into the holes on either side of the slot, just above the phone, with OFF on the left. It covers the stem in the gap between the phone and the band line, so pushing the thumb tab can't lever the slider out of its channel. If the pegs are too tight, raise `keep_cl`; if they're loose, add a drop of glue.
 
@@ -109,6 +109,7 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 | `thr_cl` | Cap thread clearance. Raise it if the caps bind; lower it if they're loose. |
 | `cap_h`, `coin_w` | Cap thickness (plastic between the tag and the phone) and coin slot width |
 | `slide_cl` | Slider looseness (lower = more drag, less overshoot) |
+| `rail_w`, `rail_h`, `rail_gap` | The rail behind the stem: width, height above the channel floor, and clearance under the stem's bridge |
 | `band_flat` | Measured band length. Must fall in the echoed ideal range. |
 | `band_anchor` | `"pin"` or `"hook"` band anchors |
 | `hook_gap`, `hook_depth`, `hook_slant` | Hook slot width (band thickness + clearance), depth from the top edge, and inward lean |

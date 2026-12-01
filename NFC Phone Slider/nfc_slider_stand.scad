@@ -63,7 +63,7 @@ nfc_side_offset = 0;
 tag_d    = 25;
 tag_t    = 1.0;      // measure your tags
 tag_cl   = 0.2;
-tag_floor= 1.2;      // slider plastic behind the tag (bed side)
+tag_floor= 2.2;      // slider plastic behind the tag (bed side)
 
 // Coin-screw cap. The thread is a twisted off-center circle: a rounded,
 // single-start thread that prints cleanly at 0.2 mm layers.
@@ -89,11 +89,17 @@ stop_h    = 18;      // height of the end stops (below the channel and the USB-C
 above_extra = 0;     // extra plate above the phone (the strip is sized to the
                      // minimum that fits the keeper and the band row)
 
-floor_t  = 3.0;      // channel floor (back skin under the slider)
+floor_t  = 2.0;      // channel floor (back skin under the slider)
 slider_h = tag_floor + tag_t + tag_cl + cap_h;   // 4.4
 slider_w = 32;
 slide_cl = 0.3;
 slide_zc = 0.25;
+// Rail: the channel's upper wall continues behind the stem across the slot,
+// so the slider is boxed in on both edges along its whole length and the
+// bands can't twist it. The stem bridges over the rail.
+rail_w   = 5;        // rail width (up the plate)
+rail_h   = 2;        // how far the rail rises above the channel floor
+rail_gap = 0.4;      // clearance between the rail top and the stem bridge
 recess   = 0.4;      // slider face sits this far below the plate face
 end_len  = 6;        // slider length past each tag pocket
 mast_w   = 10;       // stem joining the slider to the thumb tab (hook version
@@ -199,6 +205,8 @@ cradle_h   = plate_t + pt + lip_t;
 chan_hw    = slider_w/2 + slide_cl;                    // channel half-width
 stem_w     = band_anchor == "hook" ? mast_w + 2*mast_notch : mast_w;
 notch_hl   = stop_pitch + stem_w/2 + slide_cl;         // mast slot half-length
+ry0        = nfc_y + chan_hw;                          // rail, cradle Y (bottom edge)
+ry1        = ry0 + rail_w;                             //       and top edge
 mast_x     = -nfc_x;   // mast offset on the slider, so the slot is centered on the cradle
 
 band_y     = plate_top - band_drop;                    // band line (cradle Y)
@@ -242,6 +250,7 @@ assert(is_hook || (cradle_l/2 - band_pin_x - head_hx) + (plate_top - band_y - he
        "band pin clips the cradle's rounded corner; lower band_pin_x");
 assert(!is_hook || band_pin_x - hook_gap > notch_hl + 5, "hook slot too close to the slider slot");
 assert(!is_hook || stem_w - 2*mast_notch >= 6, "stem notches leave too little plastic; widen mast_w");
+assert(slider_h - rail_h - rail_gap >= 2.5, "stem bridge over the rail is too thin; lower rail_h");
 assert(keep_h >= 3.5, "keeper too short to hold the stem; raise keep_h");
 assert(nfc_y + chan_hw + 3 < pw, "channel runs past the top of the phone");
 assert(stop_h < phone_cl + phone_w/2 - 7, "right end stop would block the USB-C plug; lower stop_h");
@@ -269,9 +278,11 @@ module cradle() {
         }
         // slider channel, full length, open toward the phone
         translate([-300, nfc_y - chan_hw, floor_t]) cube([600, 2*chan_hw, plate_t]);
-        // slot for the mast, from the channel out through the top edge.
-        // Its ends are the hard stops at OFF and ON.
-        translate([nfc_x + mast_x - notch_hl, nfc_y, -1]) cube([2*notch_hl, plate_top, plate_t + 2]);
+        // slot for the mast, from the rail out through the top edge. Its
+        // ends are the hard stops at OFF and ON. Over the rail only the
+        // front is cut, for the stem's bridge.
+        translate([-notch_hl, ry1, -1]) cube([2*notch_hl, plate_top, plate_t + 2]);
+        translate([-notch_hl, ry0 - eps, floor_t + rail_h]) cube([2*notch_hl, rail_w + 2*eps, plate_t]);
         // keeper peg holes, one each side of the slot
         for (s = [-1, 1]) translate([s*keep_px, keep_ym, plate_t - keep_peg - 1])
             cylinder(d = keep_peg + 2*keep_cl, h = keep_peg + 2, $fn = 24);
@@ -383,6 +394,9 @@ module slider() {
             translate([0, 0, slider_h - 0.5])    // entry chamfer
                 cylinder(r1 = cap_r - thr_e + thr_cl, r2 = bore_od/2 + 0.5, h = 0.5 + eps);
         }
+        // tunnel under the stem where it bridges over the cradle's rail
+        translate([mast_x - stem_w/2 - 1, ry0 - nfc_y - slide_cl, -1])
+            cube([stem_w + 2, rail_w + 2*slide_cl, 1 + rail_h + rail_gap]);
         // grip ridges on the front of the tab
         for (i = [-2:2]) translate([mast_x + i*3.5, mast_top + tab_h/2, tab_z])
             cube([1.2, tab_h + 1, 1.6], center = true);
