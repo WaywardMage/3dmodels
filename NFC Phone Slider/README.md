@@ -12,14 +12,14 @@ ON and OFF are momentary. Slide the tab to an end (the slot ends are hard stops)
 
 Files:
 - `nfc_slider_stand.scad`: the parametric source.
-- `nfc_slider_print.3mf`: a Bambu Studio project with two plates and round **pin** band anchors. Every part is its own object.
+- `nfc_slider_print.3mf`: a Bambu Studio project with three plates. Every part is its own object.
   - **Plate 1:** the cradle with its slider printed inside it, two caps, and the desk stand.
   - **Plate 2:** two OontZ Angle 3 speaker brackets and two crossbars for travel (see [Travel stand](#travel-stand-oontz-angle-3)).
-- `nfc_slider_print_hooks.3mf`: the same two plates, with **hook** band anchors.
+  - **Plate 3:** a wall mount (see [Wall mount](#wall-mount)).
 - `bambu_project_settings.config`: printer and filament settings that `build_3mf.py` embeds (Bambu A1, PLA). Bambu Studio needs settings to slice the plates. Replace this file with one saved from your own printer if yours differs.
 - `build_3mf.py`: rebuilds the 3MF.
 - `print_plate.stl`: the same layout as one merged mesh.
-- `cradle.stl` (cradle and slider together), `cap.stl`, `stand.stl`, `oontz.stl`, `oontz_bar.stl`: the parts, one file each.
+- `cradle.stl` (cradle and slider together), `cap.stl`, `stand.stl`, `oontz.stl`, `oontz_bar.stl`, `wall.stl`: the parts, one file each.
 - `preview_*.png`: rendered previews.
 
 ## 1. Calibrate before printing (important)
@@ -30,10 +30,8 @@ The slider only works if the tags pass directly over the phone's NFC antenna, an
 2. Measure from the **top edge** of the phone (camera end) to the center of that spot, and enter it as `nfc_from_top`. If the spot is off the centerline, enter the offset as `nfc_side_offset` (positive = toward the power-button side).
 3. With the tag on that spot, slide it along the phone's length until it stops triggering. Lock and unlock between tries, because a tag already in the field won't re-fire. Set `stop_pitch` to that distance plus about 10 mm. The default is 40.
 4. If you use a case, put the phone in it and measure `phone_l / phone_w / phone_t`.
-5. Pick the band anchor style with `band_anchor`:
-   - `"pin"` (default): 6 mm round posts with a cone head.
-   - `"hook"`: integral hooks, with nothing sticking out to break. Each end of the cradle's top strip has a slot cut down into the top edge that leans toward the center as it goes down. The band's pull toward the center drives it to the bottom of the slot, under the overhanging outer lip. The slider's stem has a notch on each side; in this version the stem is 3 mm wider, so the notches still leave its full 10 mm of plastic. Each band wraps the plate from its slot to the stem: one strand runs across the front of the strip, the other across the back.
-6. Measure your rubber bands. Lay one flat and measure it end to end, then set `band_flat` (default 72 mm). OpenSCAD echoes the ideal range for your pin spacing (`BANDS: ... ideal band_flat 71-75 mm`) and how far the bands stretch. Any band in that range works. The ideal length is about 71-75 mm for pins and 67-71 mm for hooks. The default 72 mm suits both.
+5. The bands use integral hooks (`band_anchor = "hook"`), with nothing sticking out to break. This is the only version that's maintained now; the older `"pin"` version (round posts) is still in the source but isn't updated or checked. Each end of the cradle's top strip has a slot cut down into the top edge that leans toward the center as it goes down. The band's pull toward the center drives it to the bottom of the slot, under the overhanging outer lip. The slider's stem has a notch on each side; in this version the stem is 3 mm wider, so the notches still leave its full 10 mm of plastic. Each band wraps the plate from its slot to the stem: one strand runs across the front of the strip, the other across the back.
+6. Measure your rubber bands. Lay one flat and measure it end to end, then set `band_flat` (default 72 mm). OpenSCAD echoes the ideal range (`BANDS: ... ideal band_flat 67-71 mm`) and how far the bands stretch. Any band in or near that range works.
 7. Measure your tags' thickness and set `tag_t` (default 1.0 mm, typical for PVC coin tags). The pocket, the slider height and the channel all follow it. Thin sticker tags (about 0.1-0.3 mm) will rattle at the default; either set `tag_t` to match or put the sticker on a thin card.
 
 Then regenerate the parts and the 3MF:
@@ -42,7 +40,7 @@ Then regenerate the parts and the 3MF:
 python build_3mf.py -D nfc_from_top=48 -D stop_pitch=40
 ```
 
-This renders each part STL, then writes `nfc_slider_print.3mf`. For the hook version, run `python build_3mf.py -D 'band_anchor="hook"' -o nfc_slider_print_hooks.3mf`. A build with `-o` renders its parts in a temporary folder, so it doesn't overwrite the default STLs. Any `-D` overrides go to OpenSCAD; editing the defaults in the `.scad` works too. Set `bed_x`/`bed_y` if your bed isn't 256 × 256 mm. To render a single part, use `openscad -D 'part="cap"' -o cap.stl nfc_slider_stand.scad` (parts: `cradle`, `cap`, `stand`, `oontz`, `oontz_bar`, `print`, `print_oontz`; `slider` alone and `section` are for checking).
+This renders each part STL, then writes `nfc_slider_print.3mf`. A build with `-o other.3mf` renders its parts in a temporary folder, so it doesn't overwrite the default STLs. Any `-D` overrides go to OpenSCAD; editing the defaults in the `.scad` works too. Set `bed_x`/`bed_y` if your bed isn't 256 × 256 mm. To render a single part, use `openscad -D 'part="cap"' -o cap.stl nfc_slider_stand.scad` (parts: `cradle`, `cap`, `stand`, `oontz`, `oontz_bar`, `wall`, `print`, `print_oontz`, `print_wall`; `slider` alone, `section` and `wall_check` are for checking).
 
 OpenSCAD echoes the dimensions, the antenna position and the plate layout, and it stops with an error if the parameters conflict or the parts don't fit the bed.
 
@@ -63,9 +61,7 @@ Drop a tag into each pocket. Screw a cap in with a coin until it sits flush (US 
 
 The slider is already in the cradle. Set the cradle into the stand. Then drop the phone in from the front, screen forward and camera end on the **left**, so it sits on the bottom ledge between the two end stops. Push it against the left end stop. That stop is what keeps the antenna aligned with the slider. It runs the full height of the phone, because it also ties the cradle together across the channel; the slider passes behind it at OFF. The right end stop keeps the phone from sliding out. It's only 18 mm tall, so the USB-C port above it stays clear for a cable.
 
-**Fit the bands (pins).** Loop one band around the left pin and the peg on the slider's stem, and a second band around the right pin and the peg. The flared heads keep the bands on.
-
-**Fit the bands (hooks).** For each band:
+**Fit the bands.** For each band:
 1. Stretch it over the thumb tab and slide it down the stem.
 2. Pull its free end out toward one end of the cradle, with one strand in front of the strip and one behind it.
 3. Drop the end down into that end's slot from the top edge.
@@ -82,6 +78,20 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 - **Fit:** push the crossbars' narrow ends through the square holes in one bracket until they stop at the shoulders, then add the other bracket. The fit is snug; a drop of glue makes the frame permanent. Slide the speaker into the frame from the end *without* the buttons. Then set the cradle's ledge into the two feet and lean it back.
 - **Measure your speaker first.** The defaults come from retail listings, which disagree. Set `oontz_base` (width of the bottom face) and `oontz_h` (height to the ridge), and `oontz_r` (corner radius) if needed. The lean angle follows from these; OpenSCAD echoes it (about 61°, against 68° on the desk stand).
 - **Preview:** `openscad -D 'part="assembly"' -D 'stand_type="oontz"' nfc_slider_stand.scad`, or see `preview_oontz_side.png`.
+
+## Wall mount
+
+An open frame that screws flat to the wall and holds the cradle upright, 9 mm off the wall (`wall_gap`). Nothing that moves touches it:
+- It touches the cradle's back only along a strip at the bottom, below the slider channel, and on two pads behind the top corners, beside the stem's travel and below the band strands. Everywhere else there's at least 4 mm of air between the cradle back and the wall plate, so the slider, the stem and the back band strands run free.
+- A seat under the cradle's bottom ledge, with a small lip in front of it, holds the cradle up. Low cheeks at each end keep it from sliding sideways. They stay below the slider channel, so the slider still slides out past the left end at OFF, and below the USB-C port on the right.
+- Upright, nothing would hold the phone's top edge, because the stand relies on leaning back. So two **clips** reach round the ends of the cradle, above the slider, and come 1.5 mm down over the phone's top corners (`clip_overlap`, `clip_reach`). They stay clear of the thumb tab, the labels, the band strands and the phone's buttons. A small 45° gusset under each lip (so it prints without supports) sits over the phone's rounded corner. At the left end, a slim column in front of the slider's path carries the clip; at OFF the slider slides out behind it, through the window between the column, the end cheek and the arm. At the right end the arm stays above the USB-C plug.
+
+- **Print:** plate 3, standing on its bottom as it hangs, with no supports. Print plate 1 without the desk stand for the rest. The cradle, slider and caps are the same as for the desk stand.
+- **Mount:** two #8 or 4 mm countersunk wood screws, 60 mm apart, through the wall plate. Use drywall anchors unless you hit a stud. Level it first: the slider doesn't care, but you'll notice.
+- **Fit:** set the cradle's bottom ledge onto the seat and lean the cradle back against the pads.
+- **Load the phone:** top edge first. Tip it in, push its top edge up under the clips (there's 4 mm of room, `clip_lift`), then swing the bottom in and let it drop onto the ledge behind the fence. To take it out, lift it 3 mm and swing the bottom out.
+- **Preview:** `openscad -D 'part="assembly"' -D 'stand_type="wall"' nfc_slider_stand.scad`, or see `preview_wall_assembly.png` and `preview_wall_clip.png`. `part="wall_check"` must render empty: it intersects the mount with everything that moves.
+- `wall_tilt` (default 90) leans the cradle back instead, with the mount still flat on the wall, if you'd rather have no clips. Raise `wall_gap` if you do.
 
 ## 5. Tasker notes
 
@@ -108,7 +118,7 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 | `rail_w`, `rail_h`, `rail_gap` | The rail behind the stem: width, height from the cradle back, and clearance under the stem's bridge |
 | `relief` | Depth of the groove in the stands behind the slider |
 | `band_flat` | Measured band length. Must fall in the echoed ideal range. |
-| `band_anchor` | `"pin"` or `"hook"` band anchors |
+| `band_anchor` | `"hook"` (maintained) or `"pin"` (old, not updated) |
 | `hook_gap`, `hook_depth`, `hook_slant` | Hook slot width (band thickness + clearance), depth from the top edge, and inward lean |
 | `mast_notch` | Depth of the band notches in the slider's stem (hook version) |
 | `band_r`, `band_zone`, `band_head` | Pin and peg waist radius (default 3 mm; the posts print upright, so thicker is much stronger), waist height, and head flare |
@@ -122,3 +132,7 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 | `hook_lip`, `foot_t` | How far (mm) the bracket hook reaches down the driver face past the ridge, and the plastic under the cradle's corner |
 | `oontz_lift`, `pad_w`, `strap_t` | How high the speaker sits on the bracket pads, pad length, and the ground strap between the pads |
 | `bar_w`, `bar_h`, `bar_mid`, `bar_cl` | Crossbar tenon section, middle width (the shoulders), and tenon clearance |
+| `wall_gap`, `wall_tilt` | Wall mount: wall to the cradle back (default 9 mm), and the cradle's angle (90 = upright) |
+| `wall_plate_t`, `wall_foot`, `wall_cheek_t`, `wall_cheek_y` | Wall plate thickness, plastic under the cradle, end-cheek thickness and height |
+| `wclip_t`, `clip_overlap`, `clip_reach`, `clip_lift` | Phone clips: lip thickness, how far they come down over the phone, how far in from its ends, and the room above the phone to load it |
+| `screw_d`, `screw_head`, `screw_x` | Wall screw hole, countersink diameter, and spacing (± X) |

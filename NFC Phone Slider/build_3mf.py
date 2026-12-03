@@ -1,9 +1,11 @@
-"""Build nfc_slider_print.3mf: every part as its own object, on two plates.
+"""Build nfc_slider_print.3mf: every part as its own object, on three plates.
 
-  Plate 1: cradle, slider, two caps, desk stand        (part="print")
-  Plate 2: two OontZ Angle 3 speaker brackets          (part="print_oontz")
+  Plate 1: cradle (with its slider), two caps, desk stand  (part="print")
+  Plate 2: two OontZ Angle 3 speaker brackets + crossbars   (part="print_oontz")
+  Plate 3: wall mount                                       (part="print_wall")
 
-For the speaker version, print plate 1 without the desk stand, plus plate 2.
+For the speaker or wall version, print plate 1 without the desk stand, plus
+plate 2 or plate 3.
 
 Positions come from the print_layout*() modules in nfc_slider_stand.scad
 (their PLACE echo lines). The file is written in Bambu Studio's project
@@ -16,7 +18,6 @@ objects. Each part stays a separate object, so you can skip any of them.
 
 Extra -D overrides are passed through to OpenSCAD, for example:
     python build_3mf.py -D nfc_from_top=48 -D bed_x=220 -D bed_y=220
-    python build_3mf.py -D 'band_anchor="hook"' -o nfc_slider_print_hooks.3mf
 -o sets the output file name (default nfc_slider_print.3mf). With -o, the part
 STLs are rendered to a temporary folder so the default STLs aren't replaced.
 Stdlib only. Set OPENSCAD to point at the binary if it isn't found.
@@ -34,9 +35,9 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCAD = os.path.join(HERE, "nfc_slider_stand.scad")
 OUT = os.path.join(HERE, "nfc_slider_print.3mf")
-PARTS = ["cradle", "stand", "cap", "oontz", "oontz_bar"]
-LABELS = {"oontz": "oontz bracket", "oontz_bar": "oontz crossbar"}
-LAYOUTS = ["print", "print_oontz"]          # one OpenSCAD layout per plate
+PARTS = ["cradle", "stand", "cap", "oontz", "oontz_bar", "wall"]
+LABELS = {"oontz": "oontz bracket", "oontz_bar": "oontz crossbar", "wall": "wall mount"}
+LAYOUTS = ["print", "print_oontz", "print_wall"]          # one OpenSCAD layout per plate
 BAMBU_APP = "BambuStudio-02.09.02.62"
 PLATE_GAP = 0.2                             # Bambu Studio spaces plates 1.2 bed widths apart
 
