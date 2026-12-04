@@ -38,8 +38,10 @@ part = "print";   // "cradle" (with its slider) | "slider" | "cap" | "stand" | "
                      // | "oontz_bar" | "wall" | "assembly"
                      // | "print" (plate 1: cradle with slider, caps, desk stand)
                      // | "print_oontz" (plate 2: two OontZ speaker brackets + two crossbars)
-                     // | "print_wall" (plate 3: wall mount)
-                     // | "wall_check" (must render EMPTY: wall mount vs moving parts)
+                     // | "wall_frame" | "print_wall" (plate 3: wall mount + front frame)
+                     // | "wall_check", "frame_check" (must render EMPTY: wall mount /
+                     //   front frame vs the cradle, phone and everything that moves)
+                     // | "fit_check" (must render EMPTY: wall mount vs front frame)
 stand_type = "wall"; // assembly preview: "desk" stand, "oontz" speaker brackets or "wall" mount
 
 /* ---------------- Print layout ("print" mode) ---------------- */
@@ -184,29 +186,35 @@ bar_h      = 5;
 bar_mid    = 12;     // crossbar width between the brackets (shoulders set the spacing)
 bar_cl     = 0.1;    // tenon clearance per side (snug; a drop of glue makes it permanent)
 
-// Wall mount: an open frame screwed flat to the wall that holds the cradle
-// upright, a little way off the wall. It touches the cradle's back only where
-// nothing moves: a strip along the bottom (below the slider channel) and two
-// pads at the top corners (beside the stem's travel, below the band strands).
-// Everywhere else there's air between the cradle back and the wall plate.
-// Upright, nothing would hold the phone's top edge, so two clips at the ends
-// reach round the cradle and over the phone's top corners.
+// Wall mount, two parts:
+//  - the MOUNT, an open frame screwed flat to the wall. It holds the cradle
+//    upright, a little way off the wall, and touches the cradle's back only
+//    where nothing moves: a strip along the bottom (below the slider
+//    channel) and two pads at the top corners (beside the stem's travel,
+//    below the band strands). Everything in front of the cradle is open, so
+//    the cradle (with the phone in it) goes straight in from the front.
+//  - the FRONT FRAME, screwed to the mount with 4 x M3 screws after the
+//    phone is in. Upright, nothing else would hold the phone: its lip covers
+//    the edge of the screen all the way round, and it sits in front of the
+//    cradle's bottom ledge, end stops and top corners, so neither the phone
+//    nor the cradle can come out while it's on.
 wall_tilt    = 90;   // cradle angle from horizontal: 90 = upright, flush to the wall
 wall_gap     = 9;    // wall surface to the cradle back (at the tab's top, if tilted)
 wall_plate_t = 5;    // plate against the wall
 wall_foot    = 5;    // plastic under the cradle's bottom-back corner
-wall_lip     = 2;    // front lip in front of the cradle's bottom ledge (thickness)
-wall_lip_up  = 2;    // and how far it rises (stays below the ledge top)
-wall_cheek_t = 4;    // end cheeks past each end of the cradle (thickness)
-wall_cheek_y = 10;   // and their height up the cradle (below the channel and USB-C)
+wall_cheek_t = 8;    // end cheeks and arms past each end of the cradle (they take the frame screws)
+wall_cheek_y = 14;   // cheek height up the cradle (below the channel and the USB-C plug)
 screw_d      = 4.5;  // wall screw clearance hole (#8 / 4 mm wood screw)
 screw_head   = 8.5;  // countersink diameter (90 deg)
 screw_x      = 30;   // screws at +/- this X
-wclip_t      = 2;    // top clip lip thickness (in front of the screen)
-clip_overlap = 1.5;  // how far the lip comes down over the phone's top edge
-clip_reach   = 6;    // how far in from the phone's ends the lips reach
-clip_lift    = 4;    // room above the phone's top edge under the lips: load the
-                     // phone top edge first, lift it this far, drop it past the fence
+fr_overlap   = 3;    // front frame: how far its lip covers the screen's edge, all round
+fr_skin      = 3;    // its thickness in front of the cradle's bottom ledge (thinnest spot)
+fr_chamfer   = 3;    // 45 deg chamfer round the window (the lip is this much thinner at its tip)
+fr_r         = 6;    // window corner radius
+fr_screw     = 2.6;  // M3 pilot hole in the mount (self-tapping into the plastic)
+fr_hole      = 3.4;  // M3 clearance hole in the frame
+fr_cb_d      = 6.5;  // counterbore for the screw head
+fr_cb_h      = 2;    //   and its depth
 
 $fn = 64;
 eps = 0.01;
@@ -581,11 +589,14 @@ module oontz_bars_installed() {
 }
 
 /* =====================================================================
-   WALL MOUNT  (prints standing on its bottom, as it hangs; no supports)
+   WALL MOUNT + FRONT FRAME
    World frame as the stand's: x = along the cradle, u = depth (the room is
-   at u < 0, the wall surface is u = 0), v = height. The bracket's parts are
+   at u < 0, the wall surface is u = 0), v = height. The mount's parts are
    built in cradle coordinates (behind the cradle they reach back past the
-   wall), mapped onto the wall, then clipped at the wall and floor.
+   wall), mapped onto the wall, then clipped at the wall and floor. The
+   front frame is built in cradle coordinates too.
+   Mount prints standing on its bottom, as it hangs; the frame prints face
+   down. Neither needs supports.
    ===================================================================== */
 w_L     = plate_top + tab_h + wall;                    // cradle bottom to tab top
 w_cu    = -wall_gap - cos(wall_tilt)*w_L;              // cradle bottom-back corner (u)
@@ -593,21 +604,40 @@ w_cv    = wall_foot;                                   //                       
 function wall_M() = cradle_mount(w_cu, w_cv, wall_tilt);
 function Pw(Y, Z) = [w_cu + cos(wall_tilt)*(Y + wall) - sin(wall_tilt)*Z,
                      w_cv + sin(wall_tilt)*(Y + wall) + cos(wall_tilt)*Z];
-w_xh      = cradle_l/2 + stand_cl + wall_cheek_t;      // bracket half-width
+w_xh      = cradle_l/2 + stand_cl + wall_cheek_t;      // mount / frame half-width
 w_xe      = cradle_l/2 + stand_cl;                     // inner face of the end cheeks / arms
 w_y_shelf = nfc_y - chan_hw - 1.5;                     // contact strip top (below the channel)
 w_y_pad0  = nfc_y + chan_hw + 2;                       // upper pads: above the channel
 w_y_pad1  = band_y - hook_gap/2 - 2;                   //   and below the band strands
 w_x_pad0  = notch_hl + 3;                              //   and beside the stem's travel
 w_vtop    = Pw(w_y_pad0, 0)[1];                         // wall plate top (the pads reach the wall)
-w_ptop    = phone_cl + phone_w;                         // phone's top edge
-clip_y0   = w_ptop - clip_overlap;                      // lip bottom
-clip_y1   = w_ptop + clip_lift;                         // lip / arm top
-clip_z0   = plate_t + pt + stand_cl;                    // lip back (in front of the screen)
-clip_z1   = clip_z0 + wclip_t;                           // lip front
-w_umin    = min(Pw(-wall, cradle_h + stand_cl + wall_lip)[0], Pw(clip_y1, clip_z1)[0]);
-w_vmax    = max(Pw(clip_y1, clip_z1)[1], Pw(clip_y1, 0)[1], w_vtop);
-w_scr_v   = Pw(nfc_y, 0)[1];                            // screw height
+
+// Front frame, cradle coordinates
+fr_zb   = plate_t + pt + stand_cl;                      // back face: in front of the screen and end stops
+fr_zl   = cradle_h + stand_cl;                          //   and, along the bottom, of the ledge
+fr_zf   = fr_zl + fr_skin;                              // front face
+fr_yl   = stand_cl;                                     // the ledge recess runs up to here
+fr_y0   = -wall - wall_foot;                            // bottom (level with the mount's bottom)
+fr_wx   = phone_l/2 - fr_overlap;                       // window at the lip: half-length
+fr_wy0  = phone_cl + fr_overlap;                        //   bottom
+fr_wy1  = phone_cl + phone_w - fr_overlap;              //   top
+fr_ybar = lab_y1 + 0.5;                                 // top bar's top edge, well below the tab
+fr_xt   = hook_top_x + (hook_gap + 2)/2 + 0.4;          // the ends rise past the bar outboard of the hook slots
+fr_ytop = plate_top + 3.5;                              //   up to here
+fr_hx0  = cradle_l/2 - wall + 0.2;                      // hold-down blocks over the cradle's top corners:
+fr_hy0  = pw + 0.5 + stand_cl;                          //   outboard of the phone, above the left end stop,
+fr_hy1  = plate_top - corner_leg - 1;                   //   below the rounded corner
+fr_usb  = [phone_cl + phone_w/2 - 8, phone_cl + phone_w/2 + 8];   // recess over the USB-C plug
+// Mount arms: they carry the top frame screws. 45 deg underside, starting
+// above the slider's path (it leaves the left end at OFF).
+w_arm_y0 = nfc_y + chan_hw + 0.6;                       // arm bottom, just behind the cradle back
+w_arm_yf = w_arm_y0 + fr_zb + 1;                        // bottom of the arm's front face
+fr_sx    = w_xe + wall_cheek_t/2;                       // frame screws: X
+fr_sy    = [(fr_yl + wall_cheek_y)/2, (w_arm_yf + fr_ytop)/2];   //   bottom (cheeks) and top (arms) Y
+
+w_umin    = min(Pw(-wall, fr_zl)[0], Pw(fr_ytop, fr_zb)[0]);
+w_vmax    = max(Pw(fr_ytop, fr_zb)[1], Pw(fr_ytop, 0)[1], w_vtop);
+w_scr_v   = Pw(nfc_y, 0)[1];                            // wall screw height
 w_scr_gap = -wall_plate_t - Pw(nfc_y, 0)[0];            // screw head to cradle back
 // back band strand (r 1.5, centered 1.5 behind the cradle back): clearance to
 // the wall plate (in depth, or by passing above its top) and to the wall
@@ -616,56 +646,39 @@ w_band_v  = Pw(band_y - 1.5, -3)[1];                    // its lowest point (v)
 w_band_cl = max(-wall_plate_t - w_band_u, w_band_v - w_vtop);
 
 echo(str("WALL MOUNT: ", 2*w_xh, " wide x ", w_vmax, " tall, ", -w_umin, " mm off the wall | cradle back ",
-         -Pw(-wall, 0)[0], " mm off the wall | screws ", 2*screw_x, " mm apart, ", w_scr_v,
-         " mm above the bracket bottom | band clearance ", w_band_cl));
+         -Pw(-wall, 0)[0], " mm off the wall | wall screws ", 2*screw_x, " mm apart, ", w_scr_v,
+         " mm above the bottom | band clearance ", w_band_cl));
+echo(str("FRONT FRAME: ", 2*w_xh, " x ", fr_ytop - fr_y0, " x ", fr_zf - fr_zb, " mm | lip ", fr_overlap,
+         " mm over the screen, ", fr_zb - (plate_t + phone_t), " mm in front of it | 4 x M3 screws at X +/-",
+         fr_sx, ", Y ", fr_sy[0], " and ", fr_sy[1], " | front ", -Pw(0, fr_zf)[0], " mm off the wall"));
 assert(w_y_pad1 > w_y_pad0 + 5, "no room for the upper pads between the channel and the bands");
 assert(w_xe - w_x_pad0 > 10, "upper pads too narrow beside the stem slot");
 assert(-wall_plate_t - Pw(w_y_pad0, 0)[0] >= 2.5, "wall plate too close to the slider; raise wall_gap");
 assert(w_band_cl >= 1.5, "band strands too close to the wall plate; raise wall_gap");
 assert(-w_band_u >= 2, "band strands would rub the wall; raise wall_gap");
 assert(w_scr_gap >= 2, "screw heads too close to the cradle back");
-assert(screw_x + screw_head/2 < w_x_pad0, "screws should sit in the open window");
-assert(w_scr_v + screw_head/2 < w_vtop - 2, "screws must sit on the wall plate");
-assert(wall_lip_up < wall, "front lip must stay below the cradle's ledge top");
-assert(clip_lift >= lip_t + 1.5, "clip_lift too small to get the phone past the fence");
-assert(clip_y1 <= band_y - hook_gap/2 - 1.5, "clips run into the band line; lower clip_lift");
-assert(pl/2 - clip_reach > notch_hl + tab_w/2 && pl/2 - clip_reach > lab_px + 6,
-       "clips reach too far in: they'd hit the tab or the labels");
+assert(screw_x + screw_head/2 < w_x_pad0, "wall screws should sit in the open window");
+assert(w_scr_v + screw_head/2 < w_vtop - 2, "wall screws must sit on the wall plate");
+assert(wall_cheek_y < nfc_y - chan_hw - 2, "end cheeks would block the slider; lower wall_cheek_y");
+assert(wall_cheek_y < fr_usb[0] - 2, "right cheek would block the USB-C plug; lower wall_cheek_y");
+assert(fr_sy[0] - fr_hole/2 > fr_yl + 1 && fr_sy[0] + fr_screw/2 < wall_cheek_y - 2,
+       "bottom frame screws don't fit in the cheeks; raise wall_cheek_y");
+assert(fr_sy[1] - fr_screw/2 > w_arm_yf + 2 && fr_sy[1] + fr_hole/2 < fr_ytop - 2,
+       "top frame screws don't fit on the arms' front faces");
+assert(wall_cheek_t >= fr_hole + 4, "cheeks / arms too thin for the frame screws; raise wall_cheek_t");
+assert(fr_overlap >= 2 && fr_overlap <= 4, "frame lip should cover 2-4 mm of the screen edge (the bezel)");
+assert(fr_ybar < plate_top - 1.5, "frame top bar would hit the thumb tab");
+assert(fr_xt < fr_hx0 && fr_wx < fr_xt, "frame ends / hold-down blocks overlap the band hook slots");
+assert(fr_hy1 > fr_hy0 + 4, "no room for the frame's hold-down blocks");
+assert(fr_chamfer < fr_zf - fr_zb, "window chamfer thicker than the frame");
 
-// One top clip, side s: an arm outside the cradle's end and a lip that
-// reaches in over the phone's top corner, with a 45 deg gusset under it so
-// it prints without support (the gusset only covers the phone's rounded
-// corner). What carries the gusset differs by end:
-//   left:  the slider slides out past this end at OFF, so a slim column
-//          stands in FRONT of its path, from the low end cheek up to the clip;
-//   right: nothing leaves this end, so the arm's front edge slopes down
-//          behind the cradle to just above the USB-C plug.
-clip_xt  = pl/2 - clip_reach;                           // lip's inner tip (X)
-clip_yg  = clip_y0 - (w_xe - clip_xt);                  // gusset bottom, at the arm
-clip_ya  = nfc_y + chan_hw + 0.6;                       // left arm's lowest point (above the slider)
-clip_col = plate_t + 1.5;                               // left column's back (in front of the slider)
-clip_yr  = phone_cl + phone_w/2 + 6 + 1.5;              // right arm's lowest point (above the plug)
-module wall_clip(s) {
+// Arm, right side (mirrored for the left): an extension of the end cheek
+// from the wall forward to the frame's back face, at the top corner.
+module wall_arm() {
     far = 200;
-    mirror([s < 0 ? 1 : 0, 0, 0]) {
-        translate([w_xe, 0, 0]) rotate([90, 0, 90]) linear_extrude(w_xh - w_xe)   // arm, in (Y, Z)
-            if (s < 0) {
-                polygon([[clip_ya, -far], [clip_ya, -1], [clip_y0, clip_z0],
-                         [clip_y0, clip_z1], [clip_y1, clip_z1], [clip_y1, -far]]);
-                translate([wall_cheek_y - 1, clip_col]) square([clip_y1 - wall_cheek_y + 1, clip_z1 - clip_col]);
-            } else
-                polygon([[clip_yr, -far], [clip_yr, -1], [clip_yg, clip_z0],
-                         [clip_yg, clip_z1], [clip_y1, clip_z1], [clip_y1, -far]]);
-        translate([0, 0, clip_z0]) linear_extrude(wclip_t)                         // lip + gusset
-            polygon([[clip_xt, clip_y1], [clip_xt, clip_y0], [w_xe, clip_yg],
-                     [w_xh, clip_yg], [w_xh, clip_y1]]);
-    }
+    translate([w_xe, 0, 0]) rotate([90, 0, 90]) linear_extrude(w_xh - w_xe)   // profile in (Y, Z)
+        polygon([[w_arm_y0, -far], [w_arm_y0, -1], [w_arm_yf, fr_zb], [fr_ytop, fr_zb], [fr_ytop, -far]]);
 }
-clip_slope = atan2(clip_yg - clip_yr, clip_z0 + 1);    // right arm's front edge, from horizontal (as printed)
-echo(str("WALL CLIPS: right arm slope ", clip_slope, " deg; left column ", clip_col - plate_t,
-         " mm in front of the slider"));
-assert(clip_slope >= 40, "right clip arm too shallow to print without support");
-assert(clip_ya < clip_y0, "left clip arm has no room above the slider");
 
 module wall_bracket_world() {
     xl = -w_xh;  W = 2*w_xh;  far = 200;
@@ -675,25 +688,27 @@ module wall_bracket_world() {
                 // wall plate
                 translate([xl, -wall_plate_t, 0]) cube([W, wall_plate_t, w_vtop]);
                 multmatrix(wall_M()) {
-                    // bottom shelf: seat + front lip, low end cheeks, contact strip
-                    translate([xl, -wall - far, -far])
-                        cube([W, far + wall_lip_up, far + cradle_h + stand_cl + wall_lip]);
-                    translate([xl, -wall - far, -far]) cube([W, far + wall + wall_cheek_y, far + plate_t + pt]);
+                    // bottom: the seat under the ledge, out to the frame; the end
+                    // cheeks (to the frame's back face); the contact strip
+                    translate([xl, -wall - far, -far]) cube([W, far, far + fr_zl]);
+                    translate([xl, -wall - far, -far]) cube([W, far + wall + wall_cheek_y, far + fr_zb]);
                     translate([xl, -wall - far, -far]) cube([W, far + wall + w_y_shelf, far]);
-                    // upper pads at the top corners, out to the bracket's ends
+                    // upper pads at the top corners, out to the mount's ends
                     for (s = [-1, 1]) translate([s > 0 ? w_x_pad0 : -w_xh, w_y_pad0, -far])
                         cube([w_xh - w_x_pad0, w_y_pad1 - w_y_pad0, far]);
-                    for (s = [-1, 1]) wall_clip(s);
+                    for (s = [-1, 1]) mirror([s < 0 ? 1 : 0, 0, 0]) wall_arm();
                 }
             }
             translate([xl - 1, -400, 0]) cube([W + 2, 400, 400]);     // wall (u <= 0), floor (v >= 0)
         }
-        // the cradle envelope: plate and end stops, then the bottom ledge and its fence
         multmatrix(wall_M()) {
+            // the cradle envelope: plate and end stops, then the bottom ledge
             translate([-w_xe, -wall - stand_cl, -stand_cl]) cube([2*w_xe, 400, plate_t + pt + 2*stand_cl]);
             translate([-w_xe, -wall - stand_cl, -stand_cl]) cube([2*w_xe, wall + 2*stand_cl, cradle_h + 2*stand_cl]);
+            // pilot holes for the frame screws
+            for (s = [-1, 1], y = fr_sy) translate([s*fr_sx, y, fr_zb - 16]) cylinder(d = fr_screw, h = 17, $fn = 24);
         }
-        // countersunk screw holes, head side toward the room
+        // countersunk wall screw holes, head side toward the room
         for (s = [-1, 1]) translate([s*screw_x, 0, w_scr_v]) rotate([90, 0, 0]) {
             translate([0, 0, -1]) cylinder(d = screw_d, h = wall_plate_t + 2);
             translate([0, 0, wall_plate_t - screw_head/2 + eps])
@@ -705,24 +720,84 @@ module wall_bracket_world() {
 
 module wall_mount() { wall_bracket_world(); }   // prints as it hangs: bottom on the bed
 
-// Everything that moves, in cradle coordinates, for part="wall_check".
+// 2D rounded rectangle from (x0, y0) to (x1, y1)
+module rrect(x0, y0, x1, y1, r) { translate([x0 + r, y0 + r]) offset(r = r) square([x1 - x0 - 2*r, y1 - y0 - 2*r]); }
+
+// Front frame, in cradle coordinates. Its back face sits fr_zb - phone front
+// in front of the screen; the window is fr_overlap smaller than the phone all
+// round, opening out at 45 deg to the phone's outline at the front.
+module wall_frame() {
+    difference() {
+        union() {
+            translate([0, 0, fr_zb]) linear_extrude(fr_zf - fr_zb) {
+                translate([-w_xh, fr_y0]) square([2*w_xh, fr_ybar - fr_y0]);
+                for (s = [-1, 1]) translate([s > 0 ? fr_xt : -w_xh, fr_y0]) square([w_xh - fr_xt, fr_ytop - fr_y0]);
+            }
+            // hold-down blocks in front of the cradle's top corners (beside the phone)
+            for (s = [-1, 1]) translate([s > 0 ? fr_hx0 : -cradle_l/2, fr_hy0, plate_t + stand_cl])
+                cube([cradle_l/2 - fr_hx0, fr_hy1 - fr_hy0, fr_zb - plate_t - stand_cl + eps]);
+        }
+        // window
+        hull() {
+            translate([0, 0, fr_zb - 1]) linear_extrude(fr_zf - fr_chamfer - fr_zb + 1)
+                rrect(-fr_wx, fr_wy0, fr_wx, fr_wy1, fr_r);
+            translate([0, 0, fr_zf]) linear_extrude(1)
+                rrect(-fr_wx - fr_chamfer, fr_wy0 - fr_chamfer, fr_wx + fr_chamfer, fr_wy1 + fr_chamfer, fr_r + fr_chamfer);
+        }
+        // recess in front of the cradle's bottom ledge (and the mount's seat)
+        translate([-w_xh - 1, fr_y0 - 1, fr_zb - 1]) cube([2*w_xh + 2, fr_yl - fr_y0 + 1, fr_zl - fr_zb + 1]);
+        // recess over the USB-C plug
+        translate([phone_l/2 - 1, fr_usb[0], fr_zb - 1]) cube([w_xh, fr_usb[1] - fr_usb[0], fr_zl - fr_zb + 1]);
+        // screw holes, counterbored from the front
+        for (s = [-1, 1], y = fr_sy) translate([s*fr_sx, y, 0]) {
+            translate([0, 0, fr_zb - 1]) cylinder(d = fr_hole, h = fr_zf - fr_zb + 2, $fn = 24);
+            translate([0, 0, fr_zf - fr_cb_h]) cylinder(d = fr_cb_d, h = fr_cb_h + 1, $fn = 32);
+        }
+        // OFF / ON engraved in the top bar (the frame hides the cradle's labels)
+        for (l = [["OFF", -lab_px], ["ON", lab_px]])
+            translate([l[1], (phone_cl + phone_w + fr_ybar)/2, fr_zf - 0.6]) linear_extrude(1)
+                text(l[0], size = 3, font = "Liberation Sans:style=Bold", halign = "center", valign = "center");
+    }
+}
+
+// Print orientation: face down, bottom edge toward +Y, inside [0, ...] in Y.
+module wall_frame_print() { translate([0, fr_ytop, fr_zf]) rotate([180, 0, 0]) wall_frame(); }
+
+// Everything the MOUNT must stay clear of, in cradle coordinates, for part="wall_check".
 module wall_keepout() {
+    moving_keepout();
+    // the cradle (with the phone) goes in straight from the front
+    translate([-cradle_l/2, -wall, 0]) cube([cradle_l, plate_top + tab_h + wall, 100]);
+}
+
+// Everything the FRONT FRAME must stay clear of, for part="frame_check".
+module frame_keepout() {
+    moving_keepout();
+    // front band strands, slot to the far notch of the stem
+    for (s = [-1, 1], p = [-1, 0, 1]) hull() {
+        translate([s*band_pin_x, band_y, plate_t + 1.5]) sphere(r = 1.5, $fn = 16);
+        translate([p*stop_pitch - s*(stem_w/2 - mast_notch), band_y, plate_t + 1.5]) sphere(r = 1.5, $fn = 16);
+    }
+    // the thumb tab across its travel, plus room for a thumb on top of it
+    translate([-(stop_pitch + tab_w/2 + 1), plate_top - 1, -1])
+        cube([2*(stop_pitch + tab_w/2 + 1), tab_h + 30, plate_t + pt + tab_fwd + 2]);
+}
+
+module moving_keepout() {
     cradle_body();
     for (p = [-1, 0, 1]) translate([nfc_x + p*stop_pitch, nfc_y, 0]) slider();
     // slider body sweep, OFF to ON (it leaves the cradle's left end at OFF), 1 mm behind
     translate([nfc_x - stop_pitch - slider_len/2, nfc_y - chan_hw, -1])
         cube([slider_len + 2*stop_pitch, 2*chan_hw, plate_t + 1]);
-    // stem and tab sweep
-    translate([-notch_hl, ry0, -1]) cube([2*notch_hl, plate_top + tab_h - ry0, plate_t + pt + tab_fwd + 1]);
+    // stem sweep, behind the phone
+    translate([-notch_hl, ry0, -1]) cube([2*notch_hl, plate_top - ry0, plate_t + 1]);
     // band strands behind the plate, slot to the far notch of the stem, at OFF / center / ON
     for (s = [-1, 1], p = [-1, 0, 1]) hull() {
         translate([s*band_pin_x, band_y, -1.5]) sphere(r = 1.5, $fn = 16);
         translate([p*stop_pitch - s*(stem_w/2 - mast_notch), band_y, -1.5]) sphere(r = 1.5, $fn = 16);
     }
-    // phone at rest, and lifted under the clips to load it
-    for (dy = [0, lip_t + 0.5]) translate([-phone_l/2, phone_cl + dy, plate_t]) cube([phone_l, phone_w, phone_t]);
-    // the way in from the front, between and below the clips
-    translate([-clip_xt, phone_cl, plate_t]) cube([2*clip_xt, phone_w - clip_overlap - 0.5, 100]);
+    // the phone
+    translate([-phone_l/2, phone_cl, plate_t]) cube([phone_l, phone_w, phone_t]);
     // USB-C plug out of the right end
     translate([phone_l/2, phone_cl + phone_w/2 - 6, plate_t - 1]) cube([60, 12, phone_t + 2]);
 }
@@ -735,6 +810,7 @@ module assembly() {
     if (stand_type == "wall") {
         %translate([-150, 0, -20]) cube([300, 5, 200]);
         color("dimgray") wall_bracket_world();
+        color("slategray", 0.85) multmatrix(wall_M()) wall_frame();
     } else if (oontz) {
         % rotate([90, 0, 90]) translate([0, 0, -oontz_l/2]) linear_extrude(oontz_l) oontz_shape();
         for (s = [-1, 1]) color("dimgray") translate([s*o_sp, 0, 0]) oontz_bracket_installed();
@@ -805,14 +881,19 @@ module print_layout_oontz() {
     }
 }
 
-// Plate 3: the wall mount, standing on its bottom, centered on the bed.
+// Plate 3: the wall mount standing on its bottom, and the front frame face
+// down in front of it, centered on the bed.
 module print_layout_wall() {
-    D = -w_umin;
-    echo(str("PRINT LAYOUT (wall) ", 2*w_xh, " x ", D, " mm on a ", bed_x, " x ", bed_y, " bed"));
-    assert(2*w_xh <= bed_x && D <= bed_y, "wall mount doesn't fit the bed");
-    x = bed_x/2;  y = (bed_y + D)/2;
-    echo(str("PLACE wall ", x, " ", y, " 0 3"));
-    translate([x, y, 0]) wall_mount();
+    D = -w_umin;                     // mount depth
+    F = fr_ytop - fr_y0;             // frame height (its depth on the bed)
+    H = D + bed_gap + F;
+    echo(str("PRINT LAYOUT (wall) ", 2*w_xh, " x ", H, " mm on a ", bed_x, " x ", bed_y, " bed"));
+    assert(2*w_xh <= bed_x && H <= bed_y, "wall mount and frame don't fit the bed");
+    oy = (bed_y - H)/2;
+    echo(str("PLACE wall ", bed_x/2, " ", oy + H, " 0 3"));
+    translate([bed_x/2, oy + H, 0]) wall_mount();
+    echo(str("PLACE wall_frame ", bed_x/2, " ", oy, " 0 3"));
+    translate([bed_x/2, oy, 0]) wall_frame_print();
 }
 
 if      (part == "cradle") cradle();
@@ -827,5 +908,9 @@ else if (part == "section")   // check the print-in-place gaps: a 1 mm slice at 
 else if (part == "print_oontz") print_layout_oontz();
 else if (part == "wall")        wall_mount();
 else if (part == "print_wall")  print_layout_wall();
+else if (part == "wall_frame")  wall_frame_print();
 else if (part == "wall_check")  intersection() { wall_bracket_world(); multmatrix(wall_M()) wall_keepout(); }
+else if (part == "frame_check") intersection() { wall_frame(); frame_keepout(); }
+else if (part == "fit_check")   // (the frame bears on the mount: moved 0.01 mm off so touching faces don't count)
+    intersection() { wall_bracket_world(); multmatrix(wall_M()) translate([0, 0, 0.01]) wall_frame(); }
 else assembly();
