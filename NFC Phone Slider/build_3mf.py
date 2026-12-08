@@ -2,7 +2,7 @@
 
   Plate 1: cradle (with its slider), two caps, desk stand  (part="print")
   Plate 2: two OontZ Angle 3 speaker brackets + crossbars   (part="print_oontz")
-  Plate 3: wall mount + its front frame                     (part="print_wall")
+  Plate 3: wall mount, its hinged front frame, two knobs    (part="print_wall")
 
 For the speaker or wall version, print plate 1 without the desk stand, plus
 plate 2 or plate 3.
@@ -35,8 +35,8 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCAD = os.path.join(HERE, "nfc_slider_stand.scad")
 OUT = os.path.join(HERE, "nfc_slider_print.3mf")
-PARTS = ["cradle", "stand", "cap", "oontz", "oontz_bar", "wall", "wall_frame"]
-LABELS = {"oontz": "oontz bracket", "oontz_bar": "oontz crossbar", "wall": "wall mount", "wall_frame": "wall front frame"}
+PARTS = ["cradle", "stand", "cap", "oontz", "oontz_bar", "wall", "wall_frame", "knob"]
+LABELS = {"oontz": "oontz bracket", "oontz_bar": "oontz crossbar", "wall": "wall mount", "wall_frame": "wall front frame", "knob": "thumb knob"}
 LAYOUTS = ["print", "print_oontz", "print_wall"]          # one OpenSCAD layout per plate
 BAMBU_APP = "BambuStudio-02.09.02.62"
 PLATE_GAP = 0.2                             # Bambu Studio spaces plates 1.2 bed widths apart

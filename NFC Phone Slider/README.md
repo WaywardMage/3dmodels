@@ -15,11 +15,11 @@ Files:
 - `nfc_slider_print.3mf`: a Bambu Studio project with three plates. Every part is its own object.
   - **Plate 1:** the cradle with its slider printed inside it, two caps, and the desk stand.
   - **Plate 2:** two OontZ Angle 3 speaker brackets and two crossbars for travel (see [Travel stand](#travel-stand-oontz-angle-3)).
-  - **Plate 3:** a wall mount and its front frame (see [Wall mount](#wall-mount)).
+  - **Plate 3:** a wall mount, its hinged front frame and two thumb knobs (see [Wall mount](#wall-mount)).
 - `bambu_project_settings.config`: printer and filament settings that `build_3mf.py` embeds (Bambu A1, PLA). Bambu Studio needs settings to slice the plates. Replace this file with one saved from your own printer if yours differs.
 - `build_3mf.py`: rebuilds the 3MF.
 - `print_plate.stl`: the same layout as one merged mesh.
-- `cradle.stl` (cradle and slider together), `cap.stl`, `stand.stl`, `oontz.stl`, `oontz_bar.stl`, `wall.stl`, `wall_frame.stl`: the parts, one file each.
+- `cradle.stl` (cradle and slider together), `cap.stl`, `stand.stl`, `oontz.stl`, `oontz_bar.stl`, `wall.stl`, `wall_frame.stl`, `knob.stl`: the parts, one file each.
 - `preview_*.png`: rendered previews.
 
 ## 1. Calibrate before printing (important)
@@ -40,7 +40,7 @@ Then regenerate the parts and the 3MF:
 python build_3mf.py -D nfc_from_top=48 -D stop_pitch=40
 ```
 
-This renders each part STL, then writes `nfc_slider_print.3mf`. A build with `-o other.3mf` renders its parts in a temporary folder, so it doesn't overwrite the default STLs. Any `-D` overrides go to OpenSCAD; editing the defaults in the `.scad` works too. Set `bed_x`/`bed_y` if your bed isn't 256 × 256 mm. To render a single part, use `openscad -D 'part="cap"' -o cap.stl nfc_slider_stand.scad` (parts: `cradle`, `cap`, `stand`, `oontz`, `oontz_bar`, `wall`, `wall_frame`, `print`, `print_oontz`, `print_wall`; `slider` alone, `section`, `wall_check`, `frame_check` and `fit_check` are for checking).
+This renders each part STL, then writes `nfc_slider_print.3mf`. A build with `-o other.3mf` renders its parts in a temporary folder, so it doesn't overwrite the default STLs. Any `-D` overrides go to OpenSCAD; editing the defaults in the `.scad` works too. Set `bed_x`/`bed_y` if your bed isn't 256 × 256 mm. To render a single part, use `openscad -D 'part="cap"' -o cap.stl nfc_slider_stand.scad` (parts: `cradle`, `cap`, `stand`, `oontz`, `oontz_bar`, `wall`, `wall_frame`, `knob`, `print`, `print_oontz`, `print_wall`; `slider` alone, `section`, `wall_check`, `frame_check`, `fit_check` and `swing_check` are for checking).
 
 OpenSCAD echoes the dimensions, the antenna position and the plate layout, and it stops with an error if the parameters conflict or the parts don't fit the bed.
 
@@ -81,18 +81,22 @@ On a trip, the speaker itself is the stand. The cradle leans against the speaker
 
 ## Wall mount
 
-Two parts: a **mount** that screws flat to the wall, and a **front frame** that screws onto the mount over the phone. The frame is what makes it safe overhead: on a vertical wall nothing else holds the phone or the cradle in. (The desk stand gets away without it because the phone leans back.)
+Two parts: a **mount** that screws flat to the wall, and a **front frame** hinged to the mount along the bottom, which closes over the phone and is held shut by two thumb screws at the top. The frame is what makes it safe overhead: on a vertical wall nothing else holds the phone or the cradle in. (The desk stand gets away without it because the phone leans back.) No tools are needed to take the cradle out: undo the two knobs, swing the frame down and lift the cradle off.
 
 - **Mount.** It holds the cradle upright, 9 mm off the wall (`wall_gap`), and touches the cradle's back only along a strip at the bottom (below the slider channel) and on two pads behind the top corners (beside the stem's travel, below the band strands). Everywhere else there's at least 4 mm of air behind the cradle, so the slider, the stem and the back band strands run free. The cradle sits on a seat under its bottom ledge, between low end cheeks. Nothing on the mount is in front of the cradle, so the cradle goes straight in from the front with the phone already in it.
 - **Front frame.** Its window is 3 mm smaller than the phone all round (`fr_overlap`), so its lip covers the edge of the screen (the bezel) on all four sides, 1 mm in front of the glass. It also sits in front of the cradle's bottom ledge and both end stops, and two small blocks on its back reach in front of the cradle's top corners. With the frame on, neither the phone nor the cradle can move more than about 1 mm. The top bar stays below the thumb tab, which still sticks up above it, and the frame is cut back over the USB-C plug. The cradle's OFF/ON labels end up behind the top bar, so the frame has its own.
-- **Screws.** Four M3 × 16 mm screws (button-head, socket-head or pan-head) hold the frame on: two into the end cheeks at the bottom, two into the arms at the top corners. They tap their own thread in the mount's 2.6 mm holes; don't overtighten.
+- **Hinge.** Seven knuckles along the bottom (`hinge_n`): four on the mount, including both ends, and three on the frame. The pin is a 176 mm length of 1.75 mm filament. The barrel stays below the seat's top, so it doesn't get in the cradle's way. Opened, the frame swings forward and down and hangs from the hinge.
+- **Thumb screws.** One at each top corner: an M3 × 16 mm socket-head screw locked into a printed knob, threading into an M3 nut in the mount's arm. The nut drops into a slot from the top of the arm and stays there. The screw slides freely through the frame and the arm, so it only takes about five turns to tighten. Finger-tight is enough.
 - The left arm starts above the slider, so at OFF the slider slides out the left end between the cheek and the arm. The right arm is above the USB-C plug.
 
-- **Print:** plate 3 has both parts: the mount standing on its bottom as it hangs, and the frame face down. No supports. For the rest, print plate 1 without the desk stand. The cradle, slider and caps are the same as for the desk stand.
+- **Print:** plate 3 has the mount standing on its bottom as it hangs, the frame face down, and two knobs. No supports. For the rest, print plate 1 without the desk stand. The cradle, slider and caps are the same as for the desk stand.
+- **Hardware:** two M3 × 16 socket-head screws, four M3 nuts, and about 18 cm of 1.75 mm filament for the hinge pin.
 - **Mount:** two #8 or 4 mm countersunk wood screws, 60 mm apart, through the wall plate. Use drywall anchors unless you hit a stud. Level it first.
-- **Assemble:** put the phone in the cradle, set the cradle's ledge on the seat and push it back against the pads, then hold the frame over it and drive the four M3 screws. Don't leave the cradle on the mount without the frame: nothing holds it in.
-- **Take the phone out:** remove the four screws and the frame. The power button is on the phone's top edge, behind the top bar; double-tap the screen to wake it.
-- **Preview:** `openscad -D 'part="assembly"' -D 'stand_type="wall"' nfc_slider_stand.scad`, or see `preview_wall_assembly.png`, `preview_wall_side.png` (slider at OFF), `preview_wall_frame.png` (the frame's back, as printed) and `preview_wall_mount.png` (plate 3). Three checks must render empty: `wall_check` (mount vs the cradle, the phone and everything that moves, plus the cradle's way in from the front), `frame_check` (frame vs the same, plus the front band strands and the thumb tab with room for a thumb) and `fit_check` (mount vs frame).
+- **Knobs (once):** push an M3 × 16 screw down through the knob's top until its head sits in the counterbore, then thread a nut onto it from below and tighten it up into the hex pocket with a hex key. That locks the screw to the knob.
+- **Hinge (once):** drop an M3 nut into the slot in the top of each arm. Line up the frame's knuckles between the mount's, straighten about 18 cm of filament and push it in from the right end until it stops at the blind left end. Trim it about 1 mm proud, then melt that end into a small mushroom with a soldering iron or lighter (or add a drop of glue) so it can't work out.
+- **Put the cradle in:** with the frame hanging open, put the phone in the cradle, set the cradle's ledge on the seat and push it back against the pads. Swing the frame up and turn the two knobs finger-tight. Don't leave the cradle on the mount with the frame open: nothing holds it in, so keep a hand on it.
+- **Take it out (for travel):** support the cradle, undo the two knobs and let the frame swing down, then lift the cradle out. Screw the knobs back into the empty mount so they don't get lost. The power button is on the phone's top edge, behind the top bar, so double-tap the screen to wake the phone.
+- **Preview:** `openscad -D 'part="assembly"' -D 'stand_type="wall"' nfc_slider_stand.scad`, or see `preview_wall_assembly.png`, `preview_wall_side.png` (slider at OFF), `preview_wall_open.png` (frame hanging open), `preview_wall_frame.png` (the frame's back, as printed) and `preview_wall_mount.png` (plate 3); `wall_open` swings the frame in the preview. Four checks must render empty: `wall_check` (mount vs the cradle, the phone and everything that moves, plus the cradle's way in from the front), `frame_check` (frame vs the same, plus the front band strands and the thumb tab with room for a thumb), `fit_check` (mount vs frame) and `swing_check` (the frame swinging open, at angles from 1° to 190°, vs the mount, the cradle, the phone and the bands).
 - `wall_tilt` (default 90) tilts the cradle back instead, with the mount still flat on the wall. Raise `wall_gap` if you do. Keep the frame either way.
 
 ## 5. Tasker notes
@@ -135,7 +139,9 @@ Two parts: a **mount** that screws flat to the wall, and a **front frame** that 
 | `oontz_lift`, `pad_w`, `strap_t` | How high the speaker sits on the bracket pads, pad length, and the ground strap between the pads |
 | `bar_w`, `bar_h`, `bar_mid`, `bar_cl` | Crossbar tenon section, middle width (the shoulders), and tenon clearance |
 | `wall_gap`, `wall_tilt` | Wall mount: wall to the cradle back (default 9 mm), and the cradle's angle (90 = upright) |
-| `wall_plate_t`, `wall_foot`, `wall_cheek_t`, `wall_cheek_y` | Wall plate thickness, plastic under the cradle, end-cheek / arm thickness (they take the frame screws) and cheek height |
+| `wall_plate_t`, `wall_foot`, `wall_cheek_t`, `wall_cheek_y` | Wall plate thickness, plastic under the cradle (the hinge fits in it), end-cheek / arm thickness (the arms take the nuts) and cheek height |
 | `fr_overlap`, `fr_skin`, `fr_chamfer`, `fr_r` | Front frame: how far its lip covers the screen edge, its thinnest spot (in front of the ledge), the 45° chamfer round the window, and the window's corner radius |
-| `fr_screw`, `fr_hole`, `fr_cb_d`, `fr_cb_h` | Frame screws: M3 pilot hole in the mount, clearance hole in the frame, counterbore diameter and depth |
+| `hinge_r`, `hinge_flat`, `hinge_n`, `hinge_gap`, `hinge_pin` | Hinge: barrel radius, how much it's flattened to print, knuckle count (odd), gap between knuckles, pin hole |
+| `fr_hole`, `w_hole`, `nut_af`, `nut_h`, `nut_cl`, `nut_wall` | Thumb screws: clearance holes in the frame and the arm, M3 nut size, its clearance, and the plastic in front of it |
+| `knob_d`, `knob_h`, `knob_screw`, `scr_head_d`, `scr_head_h` | Thumb knob size, screw length, and the screw head it takes |
 | `screw_d`, `screw_head`, `screw_x` | Wall screw hole, countersink diameter, and spacing (± X) |
